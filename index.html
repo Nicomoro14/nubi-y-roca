@@ -317,7 +317,8 @@ body.loc #xh1{left:25%}body.loc #xh2{left:75%}
 <div id="cover" role="button" tabindex="0" aria-label="Pantalla de inicio. Pulsa una tecla para iniciar"><div id="covbg"></div><img id="covimg" src="portada.jpg" alt="Un ratón y un topo saltando en una pradera de noche"><p id="covhint">Pulsa una tecla para iniciar</p></div>
 <div id="win" role="dialog" aria-modal="true" aria-labelledby="wint"><div class="box"><h2 id="wint">¡Lo lograron!</h2><p id="wintxt">Superaron todos los mundos del castillo trabajando juntos.</p><button id="again">Jugar otra vez</button></div></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -2025,9 +2026,11 @@ function onlState(st,txt){const pill=$('onlpill');if(pill){try{pill.setAttribute
  const on=$('onnote'),rb=$('onlretry');if(txt&&on)on.textContent=txt;if(rb)rb.hidden=st!=='no'}
 function onlReady(kind,api){if(NET.kind)return;NET.kind=kind;if(api)roomApi=api;$('create').disabled=$('join').disabled=false;onlState('ok',readyTxt());
  if(kind==='claude'&&S.mode==='online'&&S.code&&!room)joinRoom(S.code)}
-async function tryPeer(){try{if(await loadPeer()&&await probePeer()){onlReady('peer');return true}}catch{}return false}
+async function tryPeer(){try{if(!await loadPeer())return false;for(let i=0;i<3&&!NET.kind;i++){if(i)await new Promise(ok=>setTimeout(ok,2500*i));if(await probePeer()){onlReady('peer');return true}}}catch{}return false}
 async function tryClaude(){const delays=[0,1500,3000,6000,10000,15000];
- for(let i=0;i<delays.length&&!NET.kind;i++){if(delays[i])await new Promise(ok=>setTimeout(ok,delays[i]));if(NET.kind)return true;
+ /* fuera de Claude (página propia) no hay salas de Claude: no hace falta esperar */
+ let inFrame=true;try{inFrame=window.top!==window}catch{}
+ for(let i=0;i<delays.length&&!NET.kind;i++){if(delays[i])await new Promise(ok=>setTimeout(ok,delays[i]));if(NET.kind)return true;if(i>=1&&!inFrame&&!window.claude)return false;
   if(i===2&&!NET.kind)$('onnote').textContent='El modo online está tardando en conectar… espera unos segundos más. Mientras tanto, el modo local ya funciona.';
   let api=null;try{if(window.claude&&typeof window.claude.use==='function')api=await Promise.race([window.claude.use('room'),new Promise(ok=>setTimeout(()=>ok(null),25000))])}catch{api=null}
   onlTry++;if(api&&!NET.kind){onlReady('claude',api);return true}}
