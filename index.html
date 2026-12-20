@@ -240,7 +240,7 @@ body.playing #hudr{display:flex;flex-direction:column;gap:8px;align-items:flex-e
 #banner{top:auto;bottom:96px;left:50%;transform:translateX(-50%);background:var(--acc);color:var(--ink);font-weight:800;border:3px solid var(--ink);border-radius:14px;padding:10px 16px;max-width:calc(100vw - 24px);text-align:center;display:none}
 #banner.on{display:block}
 #ctrls{left:12px;right:12px;bottom:12px;display:none}
-body.playing #ctrls{display:flex;justify-content:space-between;gap:10px;flex-wrap:nowrap;transition:opacity .6s}
+body.playing #ctrls{display:none}
 #ctrls.dim{opacity:.5}
 @media (pointer:coarse){#ctrls{display:none!important}}
 .cc{flex:0 1 auto;background:rgb(255 250 240/.94);color:var(--ink);border:3px solid var(--ink);border-radius:14px;padding:4px 8px;font-size:12px;font-weight:700;display:flex;flex-wrap:wrap;align-items:center;gap:4px;max-width:calc(50% - 5px)}
@@ -258,10 +258,11 @@ body.playing #ctrls{display:flex;justify-content:space-between;gap:10px;flex-wra
 <div class="hud" id="hudr">
  <div class="pill"><span class="dot" id="netdot"></span><span id="nettxt"></span></div>
  <div class="pill" id="codepill" hidden>Código: <b id="codetxt"></b><button id="copycode">Copiar</button></div>
- <div class="pill acts" id="acts"><button id="more" aria-expanded="false">Opciones</button><button id="respawn">Reaparecer</button><button id="prevw" aria-label="Mundo anterior">◂ Mundo</button><button id="nextw" aria-label="Mundo siguiente">Mundo ▸</button><button id="restart">↺ Reiniciar nivel</button><button id="snd">Sonido: sí</button><button id="gfxb">Gráficos: Alta</button><button id="tomenu">Menú (Esc)</button></div>
+ <div class="pill acts" id="acts"><button id="more" aria-expanded="false">Opciones</button><button id="respawn">Reaparecer</button><button id="prevw" aria-label="Mundo anterior">◂ Mundo</button><button id="nextw" aria-label="Mundo siguiente">Mundo ▸</button><button id="restart">↺ Reiniciar nivel</button><button id="snd">Sonido: sí</button><button id="gfxb">Gráficos: Alta</button><button id="tomenu">Pausa (Esc)</button></div>
 </div>
 <div class="hud" id="banner"></div>
 <div class="hud" id="ctrls"></div>
+<div id="pause" role="dialog" aria-modal="true" aria-labelledby="pauset"><div class="box"><div id="pzmain"><h2 id="pauset">Pausa</h2><p id="pausep"></p><div class="pzb"><button id="pzres">▶ Reanudar</button><button id="pzctl">Controles</button><button id="pzmenu">Salir al menú</button></div></div><div id="pzctlv" hidden><h2>Controles</h2><div id="pzctls"></div><div class="pzb"><button id="pzback">◂ Volver</button></div></div></div></div>
 <div id="divider"></div>
 <div id="intro" aria-live="polite"><h2 id="introt"></h2><p id="introp"></p></div>
 
@@ -317,6 +318,18 @@ body.loc #xh1{left:25%}body.loc #xh2{left:75%}
 #names .nmhint{font-size:14px;opacity:.75;margin:2px 0 14px}
 .nmrow{display:flex;gap:10px;justify-content:center}.nmrow button{font:700 18px Fredoka,Nunito,sans-serif;padding:10px 22px;border:3px solid var(--ink);border-radius:14px;background:#ffd84d;color:var(--ink);cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
 .nmrow button.ghost{background:#fffaf0}
+#pause{position:fixed;inset:0;z-index:22;display:none;place-items:center;background:rgb(29 24 64/.6);padding:16px}
+#pause.on{display:grid}
+#pause .box{background:var(--paper);border:4px solid var(--ink);box-shadow:8px 8px 0 var(--ink);border-radius:24px;padding:24px;width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;text-align:center}
+#pause h2{margin:0 0 6px;font-size:30px}#pausep{margin:0 0 16px;opacity:.75;font-size:15px}
+.pzb{display:flex;flex-direction:column;gap:10px;align-items:stretch;max-width:300px;margin:0 auto}
+.pzb button{font:700 20px Fredoka,Nunito,sans-serif;padding:12px 18px;border:3px solid var(--ink);border-radius:16px;background:#fffaf0;color:var(--ink);cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+.pzb button:hover,.pzb button:focus-visible{background:#ffd84d;outline:none}
+#pzres{background:#ffd84d}
+#pzctls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:10px 0 14px;text-align:left}
+.kcard{border:3px solid var(--ink);border-radius:16px;padding:10px 12px;background:#fff;border-left-width:10px}.kcard.c1{border-left-color:#3d8fe0}.kcard.c2{border-left-color:#e07a35}
+.kcard b{display:block;font-size:17px;margin-bottom:6px}.kr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;border-top:1px dashed rgb(21 18 28/.18);font-weight:700;font-size:15px}
+.kk{display:flex;gap:3px;flex-wrap:wrap}.kn{grid-column:1/-1;margin:0;text-align:center;font-weight:700;opacity:.7}
 #cover{position:fixed;inset:0;z-index:30;background:#141a46;cursor:pointer;transition:opacity .7s;outline:none}
 #cover.off{opacity:0;pointer-events:none}
 #covbg{position:absolute;inset:-40px;background:#141a46 url(portada.jpg) center/cover;filter:blur(26px) brightness(.5)}
@@ -1816,7 +1829,7 @@ COV.el.addEventListener('pointerdown',e=>{e.preventDefault();coverClose()});
 addEventListener('keydown',e=>{if(COV.on){e.preventDefault();e.stopImmediatePropagation();coverClose()}},true);
 function loop(t){requestAnimationFrame(loop);
  perf(t-last);
- const dt=Math.min(.066,Math.max(0,(t-last)/1000));last=t;time+=dt;swayU.value=time;cloudDrift();animBirds(dt);
+ const dt=PZ.on&&S.mode!=='online'&&playing?0:Math.min(.066,Math.max(0,(t-last)/1000));last=t;time+=dt;swayU.value=time;cloudDrift();animBirds(dt);
  if(level){level.star.rotation.y+=dt*1.5;level.star.position.y=level.gc[1]+2.2+Math.sin(time*2)*.15;animDecor(dt);
   world.children.forEach(o=>{if(o.userData.bob!==undefined)o.position.y+=Math.sin(time+o.userData.bob)*dt*.2})}
  if(!playing||!level){split=false;camIdle(dt);if(level)updateWorld(dt);stepParticles(dt);frameEnd();return}
@@ -1963,11 +1976,13 @@ function hudNet(q){let txt,ok,ban='';
 const PL={nubi:'Jugador 1',roca:'Jugador 2'},PTAG={nubi:'J1',roca:'J2'};
 const tagOf=r=>nameFor(r)||PTAG[r];
 const kb=k=>'<kbd>'+k+'</kbd>';
-function drawCtrls(){const c=$('ctrls');
- const p1='<div class="cc c1"><b>'+esc(tagOf('nubi'))+' · '+nm('nubi')+'</b>'+kb('W')+kb('A')+kb('S')+kb('D')+' andar '+kb('Ratón')+'/'+kb('Q')+kb('E')+' mirar '+kb('Espacio')+' saltar '+kb('F')+' agarrar '+kb('R')+' reaparecer</div>';
- const p2='<div class="cc c2"><b>'+esc(tagOf('roca'))+' · '+nm('roca')+'</b>'+kb('↑')+kb('↓')+' andar '+kb('←')+kb('→')+' girar '+kb('Enter')+' saltar '+kb('Shift der.')+' agarrar '+kb('Fin')+' reaparecer</div>';
- const on='<div class="cc '+(active==='nubi'?'c1':'c2')+'"><b>'+esc(tagOf(active))+' · '+nm(active)+'</b>'+kb('WASD')+' andar '+kb('Ratón')+'/'+kb('←')+kb('→')+' mirar '+kb('Espacio')+' saltar '+kb('F')+' agarrar</div>';
- c.innerHTML=S.mode==='local'?p1+p2:on}
+function drawCtrls(){const c=$('pzctls');
+ const row=(ks,t)=>'<div class="kr"><span class="kk">'+ks.map(kb).join('')+'</span><span>'+t+'</span></div>';
+ const card=(cls,title,rows)=>'<div class="kcard '+cls+'"><b>'+title+'</b>'+rows.join('')+'</div>';
+ const p1=card('c1',esc(tagOf('nubi'))+' · '+nm('nubi'),[row(['W','A','S','D'],'Andar'),row(['Ratón','Q','E'],'Mirar'),row(['Espacio'],'Saltar'),row(['F'],'Agarrar'),row(['R'],'Reaparecer')]);
+ const p2=card('c2',esc(tagOf('roca'))+' · '+nm('roca'),[row(['↑','↓'],'Andar'),row(['←','→'],'Girar'),row(['Enter'],'Saltar'),row(['Shift der.'],'Agarrar'),row(['Fin'],'Reaparecer')]);
+ const on=card(active==='nubi'?'c1':'c2',esc(tagOf(active))+' · '+nm(active),[row(['W','A','S','D'],'Andar'),row(['Ratón','←','→'],'Mirar'),row(['Espacio'],'Saltar'),row(['F'],'Agarrar'),row(['R'],'Reaparecer')]);
+ c.innerHTML=(S.mode==='local'?p1+p2:on)+'<p class="kn">'+kb('Esc')+' pausa</p>'}
 
 /* ---------- inicio ---------- */
 function startGame(mode){
@@ -1982,7 +1997,7 @@ function startGame(mode){
 }
 function switchRole(to){const old=players[active];if(!old||players[to])return;scene.remove(old.mesh);delete players[active];
  players[to]=mkPlayer(to,S.skins[to]);active=to;setFor(to);respawn(players[to]);refreshTexts();drawCtrls();lastNet=''}
-function toMenu(){if(document.pointerLockElement)document.exitPointerLock?.();document.body.classList.remove('loc','onl');padEnd.forEach(f=>f());playing=false;split=false;$('divider').classList.remove('on');document.body.classList.remove('playing');$('menu').classList.add('on');
+function toMenu(){if(PZ.on){PZ.on=false;$('pause').classList.remove('on')}if(document.pointerLockElement)document.exitPointerLock?.();document.body.classList.remove('loc','onl');padEnd.forEach(f=>f());playing=false;split=false;$('divider').classList.remove('on');document.body.classList.remove('playing');$('menu').classList.add('on');
  if(room){room.leave().catch(()=>{});room=null}
  if(remote){scene.remove(remote.mesh);remote=null}
  for(const k in players){scene.remove(players[k].mesh);delete players[k]}
@@ -2052,7 +2067,22 @@ $('join').onclick=()=>joinRoom(norm($('code').value));
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('join').click()});
 $('local').onclick=()=>namesOpen('p2',()=>{S.lv=S.start;S.code='';startGame('local')});
 $('again').onclick=()=>{S.lv=0;finished=false;$('win').classList.remove('on');buildLevel(0);intro()};
-$('tomenu').onclick=toMenu;
+$('tomenu').onclick=()=>pauseOpen();
+/* ---------- pausa: Esc abre Reanudar, Controles y Salir al menú ---------- */
+const PZ={on:false,t:0};
+function pauseOpen(){if(!playing||PZ.on)return;PZ.on=true;PZ.t=performance.now();for(const k in keys)keys[k]=false;
+ if(document.pointerLockElement)document.exitPointerLock?.();
+ $('pausep').textContent=S.mode==='online'?'El juego sigue para tu compañero mientras estás en pausa.':'El juego está detenido.';
+ $('pzmain').hidden=false;$('pzctlv').hidden=true;$('pause').classList.add('on');setTimeout(()=>$('pzres').focus(),30)}
+function pauseClose(lock){if(!PZ.on)return;PZ.on=false;$('pause').classList.remove('on');last=performance.now();
+ if(lock&&!matchMedia('(pointer:coarse)').matches&&canvas.requestPointerLock){try{canvas.requestPointerLock()}catch{}}}
+$('pzres').onclick=()=>pauseClose(true);
+$('pzctl').onclick=()=>{drawCtrls();$('pzmain').hidden=true;$('pzctlv').hidden=false;setTimeout(()=>$('pzback').focus(),30)};
+$('pzback').onclick=()=>{$('pzctlv').hidden=true;$('pzmain').hidden=false;setTimeout(()=>$('pzctl').focus(),30)};
+$('pzmenu').onclick=()=>{pauseClose(false);toMenu()};
+/* al salir del ratón bloqueado con Esc, el navegador no avisa la tecla: se abre la pausa igual */
+document.addEventListener('pointerlockchange',()=>{if(playing&&!document.pointerLockElement&&!PZ.on)pauseOpen()});
+
 $('respawn').onclick=()=>{for(const k in players)respawn(players[k])};
 $('restart').onclick=()=>{buildLevel(S.lv);intro()};
 /* para probar: cambiar de mundo en cualquier momento */
@@ -2082,7 +2112,8 @@ function input(r){const m=mapFor(r),touch=S.mode!=='local'||r==='nubi';let x=(an
  let th=false;for(const k of[1,2]){const pd=pads[k];if(padRole(k)===r){x+=pd.x;z+=pd.z;th=th||pd.h}}return{x,z,held:anyK(m.jump)||th}}
 const GAMEKEYS=['PageUp','PageDown','Comma','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter','Slash','Period','End','Delete','Tab'];
 addEventListener('keydown',e=>{if(!playing)return;
- if(e.code==='Escape'){toMenu();return}
+ if(e.code==='Escape'){e.preventDefault();if(PZ.on){if(performance.now()-PZ.t>300)pauseClose(true)}else pauseOpen();return}
+ if(PZ.on){if(e.code==='ArrowDown'||e.code==='ArrowUp'){e.preventDefault();const bs=[...$('pause').querySelectorAll('button')].filter(b=>b.offsetParent);const i=bs.indexOf(document.activeElement);bs[(i+(e.code==='ArrowDown'?1:-1)+bs.length)%bs.length].focus()}return}
  if(GAMEKEYS.includes(e.code))e.preventDefault();
  if(!keys[e.code]){const roles=S.mode==='local'?['nubi','roca']:[active];
   roles.forEach(r=>{const m=mapFor(r);if(m.jump.includes(e.code))edges[r].j=true;if(m.pow.includes(e.code))edges[r].p=true;if(m.re.includes(e.code)&&players[r])respawn(players[r])})}
