@@ -466,6 +466,89 @@ const CH={
 };
 const LINK={pw:'#ffcf3f',pd:'#5aa9ff',pc:'#5fd36a',pt:'#ff4f4f',pq:'#ff8fd0',pz:'#ffffff',px1:'#9a94b8',px2:'#9a94b8',px3:'#9a94b8',px4:'#9a94b8',o1:'#ff6fae',o2:'#6fe0ff',o3:'#c6ff6f',o4:'#ffb86f',o5:'#b08bff',o6:'#ff5f5f',o7:'#5fffc8',o8:'#ffe26f',a:'#ffcf3f',b:'#ff5f97',c:'#2fe0bf',d:'#a98bff',e:'#ff9a3c',f:'#5aa9ff',g:'#8fd14f',k:'#a98bff',p:'#5fd36a',r:'#ff4f4f',s:'#2fe0bf',t:'#ff9a3c',u:'#ff4f4f',w:'#5aa9ff',t1:'#ffcf3f',t2:'#ff5f97',ga:'#5aa9ff',gb:'#ff9a3c',gc:'#a98bff',gd:'#2fe0bf',ge:'#ffcf3f',gw:'#8fd14f',h:'#5aa9ff',i:'#ff9a3c',j:'#8fd14f',m:'#a98bff',x:'#ff8fd0',y:'#7fe0ff',n:'#8fd14f',q:'#7fe0ff',v:'#ff8fd0'};
 const G=22;
+/* ---------- MANUAL DEL GUARDIÁN: cada mundo tiene su propio manual ---------- */
+const MAN_AB='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+function manRng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function manPick(r,a){return a[Math.floor(r()*a.length)]}
+function manShuffle(r,a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const m10=x=>((x%10)+10)%10;
+/* datos del panel que usan las reglas */
+function manCtx(P){const s=P.serial.replace(/-/g,''),dig=[...s].filter(c=>/\d/.test(c)).map(Number),lets=[...s].filter(c=>/[A-Z]/.test(c));
+ const R=!!P.lights.r,A=!!P.lights.a,V=!!P.lights.v;return{s,dig,lets,R,A,V,n:R+A+V,sum:dig.reduce((a,b)=>a+b,0),vowel:/[AEIOU]/.test(s),endL:/[A-Z]$/.test(s),endD:/\d$/.test(s),firstD:/^\d/.test(s)}}
+const MAN_COND=[
+ ['las <b>tres</b> luces están encendidas',c=>c.n===3],['la roja <b>y</b> la azul están encendidas',c=>c.R&&c.A],
+ ['la serie <b>termina en letra</b> y la verde está <b>apagada</b>',c=>c.endL&&!c.V],['hay <b>exactamente una</b> luz encendida',c=>c.n===1],
+ ['la serie <b>empieza con una cifra</b>',c=>c.firstD],['la suma de las cifras de la serie es <b>par</b>',c=>c.sum%2===0],
+ ['la serie tiene alguna <b>vocal</b>',c=>c.vowel],['la azul está <b>apagada</b> y la verde <b>encendida</b>',c=>!c.A&&c.V],
+ ['hay <b>más cifras que letras</b> en la serie',c=>c.dig.length>c.lets.length],['<b>todas</b> las luces están apagadas',c=>c.n===0]];
+const MAN_BASE=[
+ ['Suma <b>todas las cifras</b> del número de serie.',c=>c.sum],
+ ['Multiplica la <b>primera</b> cifra de la serie por la <b>última</b> cifra.',c=>c.dig[0]*c.dig[c.dig.length-1]],
+ ['Suma las cifras de la serie y réstale la <b>cantidad de letras</b> de la serie.',c=>c.sum-c.lets.length],
+ ['Toma la cifra <b>más grande</b> de la serie y súmale la <b>más pequeña</b>.',c=>Math.max(...c.dig)+Math.min(...c.dig)]];
+const MAN_MOD=[
+ ['Si la serie tiene alguna <b>vocal</b>, réstale 3.',(c,x)=>c.vowel?x-3:x],['Si la luz <b>azul</b> está encendida, multiplica por 2.',(c,x)=>c.A?x*2:x],
+ ['Si la luz <b>roja</b> está encendida, súmale 5.',(c,x)=>c.R?x+5:x],['Si la serie <b>termina en cifra</b>, súmale esa cifra.',(c,x)=>c.endD?x+c.dig[c.dig.length-1]:x],
+ ['Si hay <b>dos o más</b> luces encendidas, réstale 4.',(c,x)=>c.n>=2?x-4:x],['Si la luz <b>verde</b> está apagada, multiplica por 3.',(c,x)=>!c.V?x*3:x]];
+const MAN_DIAL=[
+ ['cuántas letras <b>distintas</b> de la palabra aparecen también en la serie; si son 0, usa la cifra <b>más grande</b> de la serie',(c,w)=>{const k=[...new Set(w)].filter(x=>c.lets.includes(x)).length;return k||Math.max(...c.dig)}],
+ ['las <b>luces encendidas</b> multiplicadas por la <b>primera cifra</b> de la serie, más la cantidad de letras de la palabra',(c,w)=>c.n*c.dig[0]+w.length],
+ ['las <b>vocales</b> de la palabra (repetidas cuentan) más las luces <b>apagadas</b>',(c,w)=>[...w].filter(x=>'AEIOU'.includes(x)).length+3-c.n],
+ ['las <b>consonantes</b> de la palabra multiplicadas por 2',(c,w)=>[...w].filter(x=>!'AEIOU'.includes(x)).length*2],
+ ['la <b>posición en el abecedario</b> de la primera letra de la palabra (A = 1, B = 2…)',(c,w)=>MAN_AB.indexOf(w[0])+1],
+ ['la <b>suma de todas las cifras</b> de la serie',(c,w)=>c.sum],
+ ['el número <b>N</b> del paso del desplazamiento',(c,w,N)=>N],
+ ['la cantidad de letras de la palabra más la cantidad de <b>letras de la serie</b>',(c,w)=>w.length+c.lets.length]];
+const MAN_PLATE=[
+ ['las <b>vocales</b> de la palabra (repetidas cuentan); si la verde está encendida, súmale 1',(c,w)=>[...w].filter(x=>'AEIOU'.includes(x)).length+(c.V?1:0)],
+ ['las <b>consonantes</b> de la palabra menos 1',(c,w)=>[...w].filter(x=>!'AEIOU'.includes(x)).length-1],
+ ['las luces <b>encendidas</b> más 1',(c,w)=>c.n+1],['la cantidad de letras de la palabra menos 2',(c,w)=>w.length-2],
+ ['cuántas cifras <b>pares</b> tiene la serie (el 0 es par)',(c,w)=>c.dig.filter(d=>d%2===0).length]];
+const MAN_TRAP=[
+ ['Si la serie tiene <b>más letras que cifras</b>, la trampa es la placa 1. Si no, la placa 4.',c=>c.lets.length>c.dig.length?1:4],
+ ['Si la primera cifra de la serie es <b>par</b>, la trampa es la placa 3. Si no, la placa 2.',c=>c.dig[0]%2===0?3:2],
+ ['Si la luz <b>roja</b> está encendida, la trampa es la placa 4. Si no, la placa 1.',c=>c.R?4:1],
+ ['Si la suma de las cifras de la serie es <b>mayor que 15</b>, la trampa es la placa 2. Si no, la placa 3.',c=>c.sum>15?2:3]];
+const MAN_COL=[['azul','#5aa9ff'],['naranja','#ff9a3c'],['rosada','#ff5f97'],['verde','#5fd36a'],['amarilla','#ffcf3f'],['morada','#a98bff']];
+const MAN_FILL=[
+ ['✦ Módulo de cables','<p>Algunos paneles tienen cables de colores. Corta (pisa el botón del cable):</p><ol><li>Si no hay cables rojos, el segundo cable.</li><li>Si el último cable es blanco, el último.</li><li>Si hay más de un cable azul, el último azul.</li><li>En cualquier otro caso, el primero.</li></ol><p>Si cortan el equivocado, las placas de la sala se apagan por 10 segundos.</p>'],
+ ['✦ Módulo de reloj','<p>Si el panel tiene un reloj, la hora que marca reemplaza a la primera cifra de la serie en todas las reglas. Un reloj sin agujas no cuenta.</p><p>Si el reloj marca una hora en punto, ignora la luz verde.</p>'],
+ ['✦ Notas del guardián anterior','<p>"Las cajas de letras pesan lo mismo, no importa cuál lleves."</p><p>"No confíes en las letras que están más cerca de las casillas: casi nunca son las buenas."</p><p>"Si una rueda llega a 9, la siguiente vuelta la deja en 0."</p>'],
+ ['✦ Series defectuosas','<ul><li>El guion (-) de la serie no cuenta como carácter.</li><li>Las cifras se suman una por una: "47" es 4 + 7.</li><li>Una serie con dos guiones es de un panel roto: no tiene solución.</li></ul>'],
+ ['✦ Símbolos del portón','<p>Si sobre el portón ves un <b>triángulo</b>, el portón necesita además que ambos personajes estén dentro de la sala. Si ves un <b>círculo</b>, no hace falta nada más.</p><p>Si no ves ningún símbolo, ignora esta sección.</p>'],
+ ['✦ Luces que parpadean','<p>Una luz que parpadea cuenta como <b>encendida</b> para las ruedas y como <b>apagada</b> para elegir la tabla.</p><p>Si ninguna parpadea, esta sección no cambia nada.</p>']];
+const MAN_EYE=[['usa esa cifra tal cual',(c,d)=>d],['súmale la cantidad de luces <b>encendidas</b>',(c,d)=>d+c.n],['réstale la <b>primera cifra</b> de la serie',(c,d)=>d-c.dig[0]],['multiplícala por 3',(c,d)=>d*3],['súmale la cantidad de <b>letras</b> de la serie',(c,d)=>d+c.lets.length]];
+const MAN_WORDS=['FAROL','PUENTE','NIEVE','BRUJA','CAMINO','LLAVE','TRUENO','PLUMA','VOLCAN','JARDIN','CUEVA','ESPEJO','TORRE','BOSQUE','CORONA','PIRATA','GRANJA','MOLINO'];
+/* crea el manual (reglas) y el panel de un mundo */
+function manVariant(i){const r=manRng((i+1)*7919+13);const V={i};
+ V.tables={};['A','B','C','D'].forEach(k=>{V.tables[k]=manShuffle(r,[...MAN_AB,'·','#','*','+'])});
+ V.conds=manShuffle(r,MAN_COND.map((_,k)=>k)).slice(0,4).map(k=>[k,manPick(r,['A','B','C','D'])]);V.elseT=manPick(r,['A','B','C','D']);
+ V.base=Math.floor(r()*MAN_BASE.length);V.mods=manShuffle(r,MAN_MOD.map((_,k)=>k)).slice(0,2);
+ V.back=r()<.6;V.colFirst=r()<.4;
+ V.dials=manShuffle(r,MAN_DIAL.map((_,k)=>k)).slice(0,2);V.dcol=manShuffle(r,MAN_COL).slice(0,2);
+ V.plate=Math.floor(r()*MAN_PLATE.length);V.trap=Math.floor(r()*MAN_TRAP.length);
+ V.eyeD=Math.floor(r()*10);V.eyeR=Math.floor(r()*MAN_EYE.length);
+ V.fill=manShuffle(r,MAN_FILL.map((_,k)=>k)).slice(0,2);
+ V.twist=r()<.5?{k:'swapT',c:manPick(r,['Q','X','Z','K','W']),t1:manPick(r,['A','B','C','D']),t2:null}:{k:'swapD'};if(V.twist.k==='swapT')V.twist.t2=manPick(r,['A','B','C','D'].filter(t=>t!==V.twist.t1));
+ return V}
+function panelSolve(P,V){const c=manCtx(P),W=P.word;
+ let tb=V.elseT;for(const[k,t]of V.conds)if(MAN_COND[k][1](c)){tb=t;break}
+ if(V.twist.k==='swapT'&&c.s.includes(V.twist.c)&&tb===V.twist.t1)tb=V.twist.t2;
+ let N=MAN_BASE[V.base][1](c);V.mods.forEach(k=>N=MAN_MOD[k][1](c,N));N=((N%26)+26)%26;
+ const T_=V.tables[tb],enc=[...W].map(ch=>{const k0=MAN_AB.indexOf(ch),cc=MAN_AB[((V.back?k0+N:k0-N)%26+26)%26],k=T_.indexOf(cc),row=Math.floor(k/6)+1,col=k%6+1;return V.colFirst?''+col+row:''+row+col});
+ let d=V.dials.map(k=>m10(MAN_DIAL[k][1](c,W,N)));if(V.twist.k==='swapD'&&new Set(W).size<W.length)d=[d[1],d[0]];
+ let plate=Math.min(4,Math.max(1,MAN_PLATE[V.plate][1](c,W)));const trap=MAN_TRAP[V.trap][1](c);if(plate===trap)plate=plate%4+1;
+ const dE=m10(MAN_EYE[V.eyeR][1](c,V.eyeD));
+ return{tb,sh:N,enc,dA:d[0],dB:d[1],dE,plate,trap}}
+/* el panel de cada mundo: serie, luces y palabra salen del número de mundo */
+function manPanelData(i){const r=manRng((i+1)*104729+7),L=()=>manPick(r,'BCDFGHJKLMNPQRSTVWXZAEU'.split('')),D=()=>String(Math.floor(r()*10));
+ const pat=manPick(r,['LDL-DLD','DLL-DDL','LDD-LDL','DLD-LLD','LLD-DLD']);const serial=pat.split('').map(ch=>ch==='L'?L():ch==='D'?D():ch).join('');
+ const word=MAN_WORDS[i%MAN_WORDS.length],pool=MAN_AB.split('').filter(c=>!word.includes(c));
+ return{serial,lights:{r:r()<.5?1:0,a:r()<.5?1:0,v:r()<.5?1:0},word,decoys:manShuffle(r,pool).slice(0,5)}}
+const MAN_LAY={letters:[[-2,-2.5],[0,-3],[2.5,-5],[-1,-5.5],[1,-7.5],[-3,-8],[3,-9.5],[-1.5,-10],[0.8,-11],[3.2,-3],[-3.4,-5.2]],
+ slots:{x:0,z:-13.2},dials:[[5.6,-7],[5.6,-10],[5.6,-4]],eye:[3.8,1.2],plates:[[-5.6,-3],[-5.6,-6.2],[-5.6,-9.4],[-5.6,-12.6]],gate:[5,-14.5],at:[-4.3,-15.55,3.2],lamps:[2.6,-15.55,3.4]};
+const SEG7=['abcdef','bc','abged','abgcd','fgbc','afgcd','afgedc','abc','abcdefg','abcdfg'];
+
 
 /* ---------- niveles ---------- */
 const bx=(x,z,w,d,y0,h)=>({min:[x-w/2,y0,z-d/2],max:[x+w/2,y0+h,z+d/2]});
@@ -645,9 +728,9 @@ const LEVELS=[
   walls:[bx(-7.2,-11,.4,30,0,1),bx(7.2,-11,.4,30,0,1),bx(-4.25,-16,5.5,.6,0,4.4),bx(4.25,-16,5.5,.6,0,4.4),bx(-5.2,-39,.4,4,2.2,1),bx(5.2,-39,.4,4,2.2,1)],
   doors:[{b:bx(0,-16,3,.6,0,4.4),on:'pz'}],
   crates:[{x:-3.5,z:-1}],
-  panel:{serial:'K4T-9B2',lights:{r:1,a:0,v:1},word:'CUEVA',decoys:['R','O','N','T','L'],
+  panel:{doorZ:-16,serial:'K4T-9B2',lights:{r:1,a:0,v:1},word:'CUEVA',decoys:['R','O','N','T','L'],
    letters:[[-2,-2.5],[0,-3],[2.5,-5],[-1,-5.5],[1,-7.5],[-3,-8],[3,-9.5],[-1.5,-10],[0.8,-11],[3.2,-3]],
-   slots:{x:0,z:-13.2},dials:[[5.6,-7],[5.6,-10]],plates:[[-5.6,-3],[-5.6,-6.2],[-5.6,-9.4],[-5.6,-12.6]],gate:[5,-14.5],
+   slots:{x:0,z:-13.2},dials:[[5.6,-7],[5.6,-10],[5.6,-4]],eye:[3.8,1.2],plates:[[-5.6,-3],[-5.6,-6.2],[-5.6,-9.4],[-5.6,-12.6]],gate:[5,-14.5],
    at:[-4.3,-15.55,3.2],lamps:[2.6,-15.55,3.4]},
   cps:[{z:-16.6,y:0,p:[0,0,-18]}],
   goal:bx(0,-40,4,2,2.2,2)},
@@ -1792,7 +1875,7 @@ function looksMesh(look){let m;
  const cap=new T.Mesh(new T.CylinderGeometry(CS*.66,CS*.66,.08,3),M('#2f3a66'));cap.position.y=-CS*.45;m.add(cap);const cap2=cap.clone();cap2.position.y=CS*.45;m.add(cap2);return outline(m,.035)}
 function buildLevel(i){lvlStart=performance.now();
  disposeWorld();scene.remove(world);world=new T.Group();scene.add(world);
- const L=LEVELS[i];try{expandPanel(L)}catch(e){console.warn(e)}{const tm=$('tomanual');if(tm)tm.hidden=!L.panel}
+ const L=LEVELS[i];try{expandPanel(L,i)}catch(e){console.warn(e)}{const tm=$('tomanual');if(tm)tm.hidden=!L.panel}
  level={L,i,solids:[],doors:[],bridges:[],lifts:[],movers:[],plates:[],buttons:[],crates:[],cracks:[],winds:[],lasers:[],receivers:[],pads:[],sums:[],slots:[],words:[],sockets:[],dials:[],notes:[],goal:L.goal,on:{},cps:L.cps};
  L.ground.forEach((b,k)=>{level.solids.push(b);{const gm=outline(boxMesh(b,[brickM,brickM,floorM,brickM,brickM,brickM],2,k*.01),.07);gm.castShadow=b.max[1]>.1;world.add(gm)}
   const w=b.max[0]-b.min[0],d=b.max[2]-b.min[2],cx=(b.min[0]+b.max[0])/2,cz=(b.min[2]+b.max[2])/2,m=Math.min(w,d),hh=Math.min(10,m*.75+2);
@@ -2131,6 +2214,7 @@ function updateWorld(dt){
  traceLasers(on);
  level.receivers.forEach(r=>{r.mt.emissiveIntensity=r.lit?1:.05;r.eye.scale.setScalar(r.lit?1.25+Math.sin(time*12)*.08:1.15)});
  evalGates(on);
+ if(level.L.panel){if(on.pz||Object.values(players).some(p=>p.pos[2]<(level.L.panel.doorZ??-16)-.5))level.anteOpen=true;if(level.anteOpen)on.pz=1}
  level.pads.forEach(pd=>{const act=!pd.on||!!on[pd.on];pd.mt.emissiveIntensity=act?.35+.2*Math.sin(time*5):.02;pd.sq=Math.max(0,pd.sq-dt*4);pd.top.position.y=pd.y+.5-pd.sq*.2+(act?Math.sin(time*6)*.015:0);if(pd.coil)pd.coil.scale.y=1-pd.sq*.55;pd.ar.position.y=pd.y+.85+(act?Math.sin(time*4)*.08:0);pd.ar.visible=act;
   if(!act)return;Object.values(players).forEach(p=>{if(p.vel[1]<=.1&&ov(foot({box:boxOf(p,p.c)}),pd.zone)){p.vel[1]=pd.dial?pd.vmin+(level.dv[pd.dial]||0)*pd.vstep:pd.vy;p.onGround=false;p.air=.3;pd.sq=1;sfx('jump2');emit(pd.x,pd.y+.3,pd.z,'#ffffff',10,2,1,.4,2)}})});
  stepCables(on);const prevOn=level.prevOn||{};for(const c in on)if(on[c]&&!prevOn[c])sparkOn(c);level.prevOn=Object.assign({},on);
@@ -2839,7 +2923,7 @@ function stepRain(dt){const r=level&&level.rain;if(!r)return;const P=r.pos;
  r.next-=dt;if(r.next<=0){r.next=6+Math.random()*9;r.flash=.35;VOLX=2.2;nz(1.6,90,.16,.25,.6,.5);nz(.5,300,.08,.2,.8,.4);VOLX=1}
  if(r.flash>0){r.flash-=dt;if(hemiL)hemiL.intensity=roomT.hemi[2]*(1+Math.max(0,r.flash)*6)}else if(hemiL&&hemiL.intensity!==roomT.hemi[2]*(roomT.key[1]<.75?.82:1))hemiL.intensity=roomT.hemi[2]*(roomT.key[1]<.75?.82:1)}
 /* el agua sube detrás de ustedes: nunca inunda el punto de control del que va más atrás */
-function stepWater(dt){const w=level&&level.water;if(!w)return;const L=level.L,ps=Object.values(players);if(!ps.length)return;
+function stepWater(dt){const w=level&&level.water;if(!w)return;if(level.L.ante&&!level.anteOpen)return;const L=level.L,ps=Object.values(players);if(!ps.length)return;
  let mc=Math.min(...ps.map(p=>p.cpi));if(remote&&remote.lv===S.lv&&remote.cpi!==undefined)mc=Math.min(mc,remote.cpi);const st=Math.max(-1,mc),tgt=L.water[Math.min(L.water.length-1,st+1)];
  if(st!==w.stage){w.stage=st;w.wait=L.flood?3:st<0?0:4;if((st>=0||L.flood)&&playing)toast('¡El agua está subiendo!')}
  if(L.flood){if(st!==w.fst){w.fst=st;w.y=tgt}if(w.wait>0)w.wait-=dt;else w.y=Math.min(tgt+3.5,w.y+dt*L.flood)}
@@ -2855,7 +2939,7 @@ function makeBoss(L){const g=new T.Group(),br=M('#7a5a46'),be=M('#e8d6b8'),ye=M(
  g.scale.setScalar(1);g.position.set(0,5,-9);world.add(g);
  const ring=new T.Mesh(new T.RingGeometry(1.2,1.6,32),new T.MeshBasicMaterial({color:C('#ff3b3b'),transparent:true,opacity:.0,depthWrite:false,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.04;ring.renderOrder=4;world.add(ring);
  level.boss={g,ring,hits:0,done:{},t:0,phase:'fly',pt:0,tgt:[0,0,-9],stun:0,gone:false,ang:0,row:null};updBossHud()}
-function stepBoss(dt,on){const b=level&&level.boss;if(!b)return;const g=b.g;b.t+=dt;const NEED=6;
+function stepBoss(dt,on){const b=level&&level.boss;if(!b)return;if(level.L.ante&&!level.anteOpen)return;const g=b.g;b.t+=dt;const NEED=6;
  if(b.gone){g.position.y+=dt*4;g.position.z-=dt*3;if(g.position.y>30)g.visible=false;on.z=1;return}
  if(!b.row){b.row=['h1','h2','h3'][Math.floor(Math.random()*3)];b.rowT=0}
  b.rowT=(b.rowT||0)+dt;level.plates.forEach(p=>{if(!p.on||!/^h\d[ab]$/.test(p.on))return;const act=p.on.startsWith(b.row);p.mt.color.set(act?'#ffd23f':'#5a5470');p.mt.emissive&&p.mt.emissive.set(act?'#ffb000':'#000000');p.mt.emissiveIntensity=act?.6+.4*Math.sin(time*7):0});
@@ -2983,101 +3067,72 @@ function evalGates(on){if(!level||!level.gates||!level.gates.length)return;const
  for(const k in out)if(out[k])on[k]=1;
  level.gates.forEach(gt=>{gt.lm.emissiveIntensity=gt.v?1.2+Math.sin(time*8)*.2:.05})}
 
-/* ---------- MANUAL DEL GUARDIÁN: códigos, tablas y compuertas ---------- */
-const MAN_AB='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-function manRng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const MAN_TABLES=(()=>{const o={};[['A',11],['B',23],['C',37],['D',41]].forEach(([k,s])=>{const r=manRng(s),c=[...MAN_AB,'·','#','*','+'];for(let i=c.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[c[i],c[j]]=[c[j],c[i]]}o[k]=c});return o})();
-/* resuelve un panel exactamente como lo explica el manual */
-function panelSolve(P){const s=P.serial.replace(/-/g,''),dig=[...s].filter(c=>/\d/.test(c)).map(Number),lets=[...s].filter(c=>/[A-Z]/.test(c));
- const R=!!P.lights.r,A=!!P.lights.a,V=!!P.lights.v,n=R+A+V,endLetter=/[A-Z]$/.test(s);
- let tb;if(n===3)tb='D';else if(R&&A)tb='C';else if(endLetter&&!V)tb='B';else if(n===1)tb='C';else tb='A';
- if(s.includes('Q')&&tb==='B')tb='D';
- let sh=dig.reduce((a,b)=>a+b,0);if(/[AEIOU]/.test(s))sh-=3;if(A)sh*=2;sh=((sh%26)+26)%26;
- const T_=MAN_TABLES[tb],enc=[...P.word].map(ch=>{const c=MAN_AB[(MAN_AB.indexOf(ch)+sh)%26],k=T_.indexOf(c);return''+(Math.floor(k/6)+1)+(k%6+1)});
- const W=P.word;let dA=[...new Set(W)].filter(c=>lets.includes(c)).length;if(dA===0)dA=Math.max(...dig);
- const dB=(n*dig[0]+W.length)%10;
- let vow=[...W].filter(c=>'AEIOU'.includes(c)).length;if(V)vow+=1;let plate=Math.min(4,Math.max(1,vow));
- const trap=lets.length>dig.length?1:4;if(plate===trap)plate=2;
- return{tb,sh,enc,dA,dB,plate,trap}}
-const MAN_PAGES=[
- ['Cómo usar este manual',`<p>Este manual lo lee <b>un solo jugador</b>. El otro mira el <b>panel</b> y hace lo que se le dice. No adivinen: cada paso depende del anterior.</p>
- <p>Un panel tiene siempre:</p><ul><li>Un <b>número de serie</b> de 6 caracteres (letras y cifras).</li><li>Tres <b>luces</b>: roja, azul y verde. Cada una puede estar encendida o apagada.</li><li>Un <b>mensaje cifrado</b>: pares de cifras separados por espacios.</li></ul>
- <p>Para abrir el portón hay que cumplir <b>todas</b> las partes a la vez (ver <i>La compuerta final</i>). Las partes son: la palabra, las ruedas, la placa correcta y la placa trampa.</p>
- <p class="mwarn">Las secciones marcadas con ✦ no se usan en todos los paneles. Léelas igual: a veces cambian una regla anterior.</p>`],
- ['Paso 1 · Elegir la tabla',`<p>Recorre las reglas <b>en orden</b> y usa la <b>primera</b> que se cumpla:</p><ol>
- <li>Si las <b>tres</b> luces están encendidas → <b>Tabla D</b>.</li>
- <li>Si la roja <b>y</b> la azul están encendidas → <b>Tabla C</b>.</li>
- <li>Si el número de serie <b>termina en letra</b> y la verde está <b>apagada</b> → <b>Tabla B</b>.</li>
- <li>Si hay <b>exactamente una</b> luz encendida → <b>Tabla C</b>.</li>
- <li>En cualquier otro caso → <b>Tabla A</b>.</li></ol>
- <p class="mwarn">✦ Mira también el <i>Apéndice de series</i>.</p>`],
- ['Paso 2 · El desplazamiento',`<p>Calcula el número <b>N</b>:</p><ol>
- <li>Suma <b>todas las cifras</b> del número de serie.</li>
- <li>Si la serie tiene alguna <b>vocal</b> (A, E, I, O, U), réstale 3.</li>
- <li>Si la luz <b>azul</b> está encendida, multiplica por 2.</li>
- <li>Si el resultado es negativo, súmale 26. Si es 26 o más, réstale 26 hasta que quede entre 0 y 25.</li></ol>
- <p>Para descifrar el mensaje:</p><ol><li>Cada par es <b>fila y columna</b> de la tabla elegida: "35" = fila 3, columna 5.</li>
- <li>A la letra que obtengas, <b>retrocédela N lugares</b> en el abecedario (26 letras, sin Ñ). Antes de la A viene la Z.</li></ol>
- <p>Ejemplo: con N = 2, si la tabla da <b>D</b>, la letra real es <b>B</b>. Si da <b>A</b>, la real es <b>Y</b>.</p>
- <p>Arma la palabra con las <b>cajas de letras</b> sobre las casillas numeradas. Sobran cajas: no las uses todas.</p>`],
- ['Tablas A y B',null,['A','B']],
- ['Tablas C y D',null,['C','D']],
- ['Paso 3 · Las ruedas',`<p>Gira cada rueda hasta su número. Las ruedas van de 0 a 9.</p>
- <h4>Rueda azul</h4><p>Cuenta cuántas letras <b>distintas</b> de la palabra descifrada aparecen también en el número de serie. Si son 0, usa la <b>cifra más grande</b> de la serie.</p>
- <h4>Rueda naranja</h4><p>Multiplica la cantidad de <b>luces encendidas</b> por la <b>primera cifra</b> de la serie (la primera que aparezca al leer de izquierda a derecha). Súmale la cantidad de letras de la palabra. Usa solo la <b>última cifra</b> del resultado.</p>
- <p class="mwarn">✦ Las ruedas rosadas, verdes o amarillas no son de este paso: ver <i>Ruedas de otros colores</i>.</p>`],
- ['Paso 4 · Placas numeradas',`<p>Hay cuatro placas numeradas del 1 al 4. Una es la <b>correcta</b> y otra es una <b>trampa</b>.</p>
- <h4>La placa trampa</h4><p>Si la serie tiene <b>más letras que cifras</b>, la trampa es la placa <b>1</b>. Si no, la trampa es la placa <b>4</b>.</p>
- <h4>La placa correcta</h4><ol><li>Cuenta las <b>vocales</b> de la palabra descifrada (las repetidas también cuentan).</li><li>Si la luz verde está encendida, súmale 1.</li><li>Si pasa de 4, usa 4. Si es 0, usa 1.</li><li>Si te da el mismo número que la trampa, la correcta es la placa <b>2</b>.</li></ol>
- <p>La placa correcta tiene que quedar <b>presionada</b> (por un personaje o una caja) y la trampa <b>libre</b> mientras pasan.</p>`],
- ['La compuerta final',`<p>El portón está conectado así:</p>
- <pre>TRAMPA ──[ NO ]──┐
- PALABRA ────────┤
- RUEDAS ─────────┼──[ Y ]──▶ PORTÓN
- PLACA CORRECTA ─┘</pre>
- <p><b>Y</b>: se enciende solo si todas sus entradas están encendidas.<br><b>O</b>: le basta una.<br><b>NO</b>: se enciende cuando su entrada está apagada.<br><b>SOLO 1</b>: exactamente una entrada encendida.</p>
- <p>La lucecita sobre cada compuerta del piso dice si está dejando pasar la señal. Úsenla para ver qué parte les falta.</p>`],
- ['✦ Apéndice de series',`<ul><li>Si la serie contiene la letra <b>Q</b>, cuando el Paso 1 diga <b>Tabla B</b>, usa la <b>Tabla D</b>.</li>
- <li>Las series que empiezan con <b>X</b> son de paneles de práctica: no tienen trampa.</li>
- <li>El guion (-) de la serie no cuenta como carácter.</li>
- <li>Las cifras se suman una por una: "47" es 4 + 7, no 47.</li></ul>`],
- ['✦ Ruedas de otros colores',`<ul><li><b>Rosada</b>: cantidad de consonantes de la palabra, menos las luces apagadas.</li>
- <li><b>Verde</b>: la posición en el abecedario de la última letra de la serie, quedándote con la última cifra.</li>
- <li><b>Amarilla</b>: N del Paso 2, quedándote con la última cifra.</li></ul>
- <p>Si una regla da un número negativo, súmale 10.</p>`],
- ['✦ Módulo de cables',`<p>Algunos paneles tienen cables de colores en el piso. Corta (pisa el botón del cable):</p><ol>
- <li>Si no hay cables rojos, el segundo cable.</li><li>Si el último cable es blanco, el último.</li><li>Si hay más de un cable azul, el último azul.</li><li>En cualquier otro caso, el primero.</li></ol>
- <p>Si cortan el cable equivocado, las placas de esa sala se apagan por 10 segundos.</p>`]
-];
-function manTable(k){const t=MAN_TABLES[k];let h='<table class="mtab"><caption>Tabla '+k+'</caption><tr><th></th>'+[1,2,3,4,5,6].map(c=>'<th>'+c+'</th>').join('')+'</tr>';
+/* ---------- MANUAL DEL GUARDIÁN (pantalla y salas) ---------- */
+function manTable(V,k){const t=V.tables[k];let h='<table class="mtab"><caption>Tabla '+k+'</caption><tr><th></th>'+[1,2,3,4,5,6].map(c=>'<th>'+c+'</th>').join('')+'</tr>';
  for(let r=0;r<5;r++)h+='<tr><th>'+(r+1)+'</th>'+t.slice(r*6,r*6+6).map(c=>'<td>'+c+'</td>').join('')+'</tr>';return h+'</table>'}
-const MAN={on:false,pg:0};
-function manRender(){const el=$('manpage');const p=MAN_PAGES[MAN.pg];el.innerHTML='<h3>'+p[0]+'</h3>'+(p[2]?'<div class="mtabs">'+p[2].map(manTable).join('')+'</div>':p[1]);
- [...$('mantoc').children].forEach((b,i)=>b.classList.toggle('on',i===MAN.pg));$('manpn').textContent=(MAN.pg+1)+' / '+MAN_PAGES.length}
-function manOpen(){if(MAN.on)return;if(PZ.on)pauseClose(false);MAN.on=true;for(const k in keys)keys[k]=false;if(document.pointerLockElement)document.exitPointerLock?.();$('manual').classList.add('on');manRender();sfx('on')}
+function manPages(V){const pg=[];
+ pg.push(['Cómo usar este manual',`<p>Este es el manual del <b>mundo ${V.i+1}</b>. Cada mundo tiene sus propias reglas: no uses lo que aprendiste en otro.</p><p>Lo lee <b>un solo jugador</b>; el otro mira el <b>panel</b> de la primera sala y hace lo que se le dice.</p>
+ <p>El panel tiene un <b>número de serie</b>, tres <b>luces</b> (roja, azul, verde) y un <b>mensaje cifrado</b> en pares de cifras.</p><p>El portón se abre cuando se cumple todo a la vez (ver <i>La compuerta</i>). Una vez abierto, queda abierto.</p>
+ <p class="mwarn">Las secciones con ✦ pueden no servir para este panel. Léelas igual: alguna cambia una regla.</p>`]);
+ pg.push(['Paso 1 · Elegir la tabla','<p>Revisa las reglas <b>en orden</b> y usa la <b>primera</b> que se cumpla:</p><ol>'+V.conds.map(([k,t])=>'<li>Si '+MAN_COND[k][0]+' → <b>Tabla '+t+'</b>.</li>').join('')+'<li>En cualquier otro caso → <b>Tabla '+V.elseT+'</b>.</li></ol>']);
+ pg.push(['Paso 2 · El desplazamiento','<p>Calcula el número <b>N</b>:</p><ol><li>'+MAN_BASE[V.base][0]+'</li>'+V.mods.map(k=>'<li>'+MAN_MOD[k][0]+'</li>').join('')+'<li>Si el resultado es negativo, súmale 26 las veces necesarias; si es 26 o más, réstale 26 hasta que quede entre 0 y 25.</li></ol>'+
+  '<p>Para descifrar: cada par del mensaje es <b>'+(V.colFirst?'columna y fila':'fila y columna')+'</b> de la tabla elegida. A la letra que obtengas, <b>'+(V.back?'retrocédela':'avánzala')+' N lugares</b> en el abecedario (26 letras, sin Ñ). '+(V.back?'Antes de la A viene la Z.':'Después de la Z viene la A.')+'</p><p>Arma la palabra con las <b>cajas de letras</b> en las casillas numeradas. Sobran cajas.</p>']);
+ pg.push(['Tablas A y B',null,['A','B']]);pg.push(['Tablas C y D',null,['C','D']]);
+ pg.push(['Paso 3 · Las ruedas','<p>Las ruedas van de 0 a 9. Si una regla da más de 9, usa solo la <b>última cifra</b>; si da negativo, súmale 10.</p>'+V.dials.map((k,j)=>'<h4>Rueda '+V.dcol[j][0]+'</h4><p>Ponla en '+MAN_DIAL[k][0]+'.</p>').join('')+'<h4>Rueda blanca</h4><p>Ver <i>La mirada</i>.</p>']);
+ pg.push(['La mirada','<p>En la sala hay bloques flotando que no forman nada… salvo desde un solo lugar.</p><ol><li>Busca la <b>marca del ojo</b> en el piso y párate justo encima.</li><li>Mira hacia el <b>ojo pintado</b> en la pared.</li><li>Los bloques forman una <b>cifra</b>. A esa cifra, '+MAN_EYE[V.eyeR][0]+'.</li></ol><p>Ese es el número de la <b>rueda blanca</b> (si pasa de 9, usa la última cifra; si es negativo, súmale 10).</p><p class="mwarn">Desde cualquier otro lugar la cifra se ve deformada. No la adivinen de costado.</p>']);
+ pg.push(['Paso 4 · Placas numeradas','<h4>La placa trampa</h4><p>'+MAN_TRAP[V.trap][0]+'</p><h4>La placa correcta</h4><p>Su número es '+MAN_PLATE[V.plate][0]+'. Si pasa de 4, usa 4; si es 0 o menos, usa 1. Si coincide con la trampa, usa la <b>siguiente</b> (después de la 4 viene la 1).</p><p>La correcta tiene que quedar <b>presionada</b> (personaje o caja) y la trampa <b>libre</b>.</p>']);
+ pg.push(['La compuerta','<pre>TRAMPA ──[ NO ]──┐\nPALABRA ────────┤\nRUEDAS ─────────┼──[ Y ]──▶ PORTÓN\nPLACA CORRECTA ─┘</pre><p><b>Y</b>: todas sus entradas encendidas. <b>O</b>: alguna. <b>NO</b>: su entrada apagada. <b>SOLO 1</b>: exactamente una.</p><p>La lucecita sobre cada compuerta del piso dice si deja pasar la señal.</p>']);
+ pg.push(['✦ Apéndice de este mundo',V.twist.k==='swapT'?'<p>Si la serie contiene la letra <b>'+V.twist.c+'</b>, cuando el Paso 1 diga <b>Tabla '+V.twist.t1+'</b>, usa la <b>Tabla '+V.twist.t2+'</b>.</p>':'<p>Si la palabra descifrada tiene alguna <b>letra repetida</b>, <b>intercambia</b> los números de las dos ruedas.</p>']);
+ V.fill.forEach(k=>pg.push(MAN_FILL[k]));return pg}
+const MAN={on:false,pg:0,pages:null,i:-1};
+function manRender(){const el=$('manpage'),toc=$('mantoc');if(!MAN.pages)return;
+ if(toc.dataset.i!==String(MAN.i)){toc.dataset.i=MAN.i;toc.innerHTML='';MAN.pages.forEach((p,i)=>{const b=document.createElement('button');b.textContent=p[0];b.onclick=()=>{MAN.pg=i;manRender()};toc.appendChild(b)})}
+ const p=MAN.pages[MAN.pg];el.innerHTML='<h3>'+p[0]+'</h3>'+(p[2]?'<div class="mtabs">'+p[2].map(k=>manTable(level.manV,k)).join('')+'</div>':p[1]);el.scrollTop=0;
+ [...toc.children].forEach((b,i)=>b.classList.toggle('on',i===MAN.pg));$('manpn').textContent='Mundo '+(MAN.i+1)+' · '+(MAN.pg+1)+' / '+MAN.pages.length}
+function manOpen(){if(MAN.on||!level||!level.manV)return;if(PZ.on)pauseClose(false);if(MAN.i!==level.i){MAN.i=level.i;MAN.pages=manPages(level.manV);MAN.pg=0}
+ MAN.on=true;for(const k in keys)keys[k]=false;if(document.pointerLockElement)document.exitPointerLock?.();$('manual').classList.add('on');manRender();sfx('on')}
 function manClose(){if(!MAN.on)return;MAN.on=false;$('manual').classList.remove('on');last=performance.now()}
-(()=>{const toc=$('mantoc');MAN_PAGES.forEach((p,i)=>{const b=document.createElement('button');b.textContent=p[0];b.onclick=()=>{MAN.pg=i;manRender()};toc.appendChild(b)});
- $('manprev').onclick=()=>{MAN.pg=(MAN.pg+MAN_PAGES.length-1)%MAN_PAGES.length;manRender()};$('mannext').onclick=()=>{MAN.pg=(MAN.pg+1)%MAN_PAGES.length;manRender()};
- $('manx').onclick=manClose;$('pzman').onclick=()=>{pauseClose(false);manOpen()};$('tomanual').onclick=()=>MAN.on?manClose():manOpen()})();
-addEventListener('keydown',e=>{if(!playing)return;if(MAN.on){if(e.code==='Escape'||e.code==='KeyM'){e.preventDefault();e.stopImmediatePropagation();manClose()}
- else if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();e.stopImmediatePropagation();MAN.pg=(MAN.pg+(e.code==='ArrowRight'?1:MAN_PAGES.length-1))%MAN_PAGES.length;manRender()}else{e.stopImmediatePropagation()}return}
- if(e.code==='KeyM'&&!PH.on){e.preventDefault();e.stopImmediatePropagation();manOpen()}},true);
-/* convierte un panel en piezas del nivel (una sola vez) */
-function expandPanel(L){if(!L.panel||L._px)return;const P=L.panel,S_=panelSolve(P);L._px=true;P.sol=S_;
+(()=>{const nx=d=>{if(!MAN.pages)return;MAN.pg=(MAN.pg+d+MAN.pages.length)%MAN.pages.length;manRender()};
+ $('manprev').onclick=()=>nx(-1);$('mannext').onclick=()=>nx(1);$('manx').onclick=manClose;$('pzman').onclick=()=>{pauseClose(false);manOpen()};$('tomanual').onclick=()=>MAN.on?manClose():manOpen()})();
+addEventListener('keydown',e=>{if(!playing)return;if(MAN.on){e.stopImmediatePropagation();if(e.code==='Escape'||e.code==='KeyM'){e.preventDefault();manClose()}
+ else if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();MAN.pg=(MAN.pg+(e.code==='ArrowRight'?1:MAN.pages.length-1))%MAN.pages.length;manRender()}return}
+ if(e.code==='KeyM'&&!PH.on&&level&&level.manV){e.preventDefault();e.stopImmediatePropagation();manOpen()}},true);
+/* sala de entrada con el panel, delante de cada mundo (una sola vez) */
+function addAntechamber(L,i){if(L.panel||L._ante)return;L._ante=true;L.ante=true;
+ const zf=Math.max(...L.ground.map(b=>b.max[2])),Z=z=>z+zf+16.3,mv=q=>[q[0],Z(q[1])];
+ L.ground=[...L.ground,bx(0,zf+9.6,14.4,18,-1,1)];
+ L.walls=[...(L.walls||[]),bx(-6.75,zf+.3,10.5,.6,0,4.4),bx(6.75,zf+.3,10.5,.6,0,4.4),bx(-7.4,zf+9.6,.4,18,0,4.4),bx(7.4,zf+9.6,.4,18,0,4.4),bx(0,zf+18.8,15.2,.4,0,4.4)];
+ L.doors=[...(L.doors||[]),{b:bx(0,zf+.3,3,.6,0,4.4),on:'pz'}];
+ L.crates=[...(L.crates||[]),{x:-3.5,z:Z(-1)}];
+ L.spawn={nubi:[-1.5,0,Z(1)],roca:[1.5,0,Z(1)]};
+ L.panel={...manPanelData(i),doorZ:zf+.3,eye:mv(MAN_LAY.eye),letters:MAN_LAY.letters.map(mv),slots:{x:0,z:Z(MAN_LAY.slots.z)},dials:MAN_LAY.dials.map(mv),plates:MAN_LAY.plates.map(mv),gate:mv(MAN_LAY.gate),
+  at:[MAN_LAY.at[0],Z(MAN_LAY.at[1]),MAN_LAY.at[2]],lamps:[MAN_LAY.lamps[0],Z(MAN_LAY.lamps[1]),MAN_LAY.lamps[2]]}}
+function expandPanel(L,i){if(!L.panel)addAntechamber(L,i);if(!L.panel||L._px)return;const P=L.panel,V=manVariant(i),S_=panelSolve(P,V);L._px=true;P.sol=S_;P.V=V;
  ['notes','dials','words','slots','crates','plates','gates'].forEach(k=>L[k]=L[k]||[]);
- const W=P.word,sx=P.slots;W.split('').forEach((c,i)=>L.slots.push({x:sx.x+(i-(W.length-1)/2)*1.5,z:sx.z,w:'pw',i}));
+ const W=P.word,sx=P.slots;W.split('').forEach((c,k)=>L.slots.push({x:sx.x+(k-(W.length-1)/2)*1.4,z:sx.z,w:'pw',i:k}));
  L.words.push({id:'pw',word:W,on:'pw',x:sx.x,z:sx.z-.6,y:2.2});
- const lp=P.letters.slice(),rr=manRng(W.length*97+P.serial.charCodeAt(0));for(let i=lp.length-1;i>0;i--){const j=Math.floor(rr()*(i+1));[lp[i],lp[j]]=[lp[j],lp[i]]}[...W,...P.decoys].forEach((c,i)=>{const q=lp[i%lp.length];L.crates.push({x:q[0],z:q[1],kind:'letter',ch:c})});
- L.dials.push({x:P.dials[0][0],z:P.dials[0][1],g:'pd',want:S_.dA,col:'#5aa9ff',on:'pd'},{x:P.dials[1][0],z:P.dials[1][1],g:'pd',want:S_.dB,col:'#ff9a3c',on:'pd'});
- P.plates.forEach((q,i)=>{const n=i+1,on=n===S_.plate?'pc':n===S_.trap?'pt':'px'+n;L.plates.push({x:q[0],z:q[1],on});L.notes.push({x:q[0],z:q[1],h:1.6,text:String(n),s:.9,bg:'#efe8ff'})});
+ const lp=manShuffle(manRng(W.length*97+P.serial.charCodeAt(0)+i),P.letters);[...W,...P.decoys].forEach((c,k)=>{const q=lp[k%lp.length];L.crates.push({x:q[0],z:q[1],kind:'letter',ch:c})});
+ L.dials.push({x:P.dials[0][0],z:P.dials[0][1],g:'pd',want:S_.dA,col:V.dcol[0][1],on:'pd'},{x:P.dials[1][0],z:P.dials[1][1],g:'pd',want:S_.dB,col:V.dcol[1][1],on:'pd'},{x:P.dials[2][0],z:P.dials[2][1],g:'pd',want:S_.dE,col:'#ffffff',on:'pd'});
+ P.plates.forEach((q,k)=>{const n=k+1,on=n===S_.plate?'pc':n===S_.trap?'pt':'px'+n;L.plates.push({x:q[0],z:q[1],on});L.notes.push({x:q[0],z:q[1],h:1.6,text:String(n),s:.9,bg:'#efe8ff'})});
  L.gates.push({op:'not',in:['pt'],out:'pq',x:P.gate[0]-1.6,z:P.gate[1]},{op:'and',in:['pw','pd','pc','pq'],out:'pz',x:P.gate[0],z:P.gate[1]})}
-function buildPanel(L){if(!L.panel)return;const P=L.panel,S_=P.sol;
+function buildPanel(L){if(!L.panel||!L.panel.sol)return;const P=L.panel,S_=P.sol;level.manV=P.V;level.anteOpen=false;
  const st=signTex((x,w,h)=>{pill(x,w,h,'#1d2a24');x.fillStyle='#9dffb8';x.textAlign='left';x.textBaseline='middle';x.font='700 34px monospace';
-  x.fillText('SERIE  '+P.serial,30,52);x.font='700 30px monospace';const e=S_.enc;x.fillText('MENSAJE',30,112);x.font='700 40px monospace';x.fillText(e.join(' '),30,166);
-  x.font='600 22px Fredoka, sans-serif';x.fillStyle='#cfe';x.fillText('Abre el manual: tecla M  ·  ❚❚ → Manual',30,h-40)},640,300);st.draw();
+  x.fillText('SERIE  '+P.serial,30,52);x.font='700 30px monospace';x.fillText('MENSAJE',30,112);x.font='700 '+(S_.enc.length>5?34:40)+'px monospace';x.fillText(S_.enc.join(' '),30,166);
+  x.font='600 22px Fredoka, sans-serif';x.fillStyle='#cfe';x.fillText('Manual del mundo: tecla M  ·  ❚❚ → Manual',30,h-40)},640,300);st.draw();
  signSprite(st,P.at[0],P.at[2]||3,P.at[1],5,2.35);
- [['r','#ff4f4f'],['a','#4f8bff'],['v','#4fdc6a']].forEach(([k,c],i)=>{const lit=!!P.lights[k];const m=own(new T.MeshStandardMaterial({color:lit?C(c):C('#3a3a44'),emissive:lit?C(c):C('#000000'),emissiveIntensity:lit?1.4:0,roughness:.4}));
-  const s=outline(new T.Mesh(new T.SphereGeometry(.32,18,12),m),.03);s.position.set(P.lamps[0]+i*.9,P.lamps[2],P.lamps[1]);world.add(s);if(lit)glow(P.lamps[0]+i*.9,P.lamps[2],P.lamps[1]+.1,c,1.6,.7)})}
+ if(P.eye)buildEyeDigit(P,level.manV);
+ [['r','#ff4f4f'],['a','#4f8bff'],['v','#4fdc6a']].forEach(([k,c],j)=>{const lit=!!P.lights[k];const m=own(new T.MeshStandardMaterial({color:lit?C(c):C('#3a3a44'),emissive:lit?C(c):C('#000000'),emissiveIntensity:lit?1.4:0,roughness:.4}));
+  const s=outline(new T.Mesh(new T.SphereGeometry(.32,18,12),m),.03);s.position.set(P.lamps[0]+j*.9,P.lamps[2],P.lamps[1]);world.add(s);if(lit)glow(P.lamps[0]+j*.9,P.lamps[2],P.lamps[1]+.1,c,1.6,.7)})}
+/* cifra que solo se lee desde la marca del ojo (anamorfosis) */
+function buildEyeDigit(P,V){const r=manRng(V.i*31+5),ex=P.eye[0],ez=P.eye[1],E=[ex,1.0,ez],D=6.5,px=ex-D;
+ const seg={a:[[-.5,1],[.5,1]],b:[[.5,1],[.5,0]],c:[[.5,0],[.5,-1]],d:[[-.5,-1],[.5,-1]],e:[[-.5,0],[-.5,-1]],f:[[-.5,1],[-.5,0]],g:[[-.5,0],[.5,0]]};
+ const mt=own(M('#fff3c8',{emissive:C('#ffcf3f'),emissiveIntensity:.35})),geo=own(new T.BoxGeometry(1,1,1));const S=1.0,cy=2.9;
+ SEG7[V.eyeD].split('').forEach(k=>{const[[u0,v0],[u1,v1]]=seg[k];for(let t=0;t<=1.001;t+=1/6){const u=u0+(u1-u0)*t,v=v0+(v1-v0)*t;
+   const tgt=[px,cy+v*S,ez-u*S*1.25],dd=.5+r()*.8;const m=new T.Mesh(geo,mt);m.position.set(E[0]+(tgt[0]-E[0])*dd,E[1]+(tgt[1]-E[1])*dd,E[2]+(tgt[2]-E[2])*dd);m.scale.setScalar(.15*dd);m.rotation.set(r()*3,r()*3,r()*3);world.add(m)}});
+ for(let k=0;k<14;k++){const m=new T.Mesh(geo,mt);m.position.set(ex-2-r()*6,.6+r()*2.6,ez-1.6+r()*2.4);m.scale.setScalar(.12+r()*.12);m.rotation.set(r()*3,r()*3,r()*3);world.add(m)}
+ const eyeT=signTex((x,w,h)=>{x.fillStyle='#fffaf0';x.strokeStyle='#15121c';x.lineWidth=10;x.beginPath();x.moveTo(10,h/2);x.quadraticCurveTo(w/2,8,w-10,h/2);x.quadraticCurveTo(w/2,h-8,10,h/2);x.fill();x.stroke();x.fillStyle='#5aa9ff';x.beginPath();x.arc(w/2,h/2,h*.22,0,7);x.fill();x.stroke();x.fillStyle='#15121c';x.beginPath();x.arc(w/2,h/2,h*.09,0,7);x.fill()},256,128);eyeT.draw();
+ const fl=new T.Mesh(new T.PlaneGeometry(.9,.45),own(new T.MeshBasicMaterial({map:eyeT.tx,transparent:true})));fl.rotation.x=-Math.PI/2;fl.position.set(ex,.03,ez);world.add(fl);
+ const wl=new T.Mesh(new T.PlaneGeometry(1.2,.6),own(new T.MeshBasicMaterial({map:eyeT.tx,transparent:true})));wl.rotation.y=Math.PI/2;wl.position.set(-6.95,1.3,ez);world.add(wl)}
 
 /* ---------- animaciones con teclas: 1 a N según el personaje ---------- */
 const ANIMS={mole:[['greet','Saludar'],['scr','Rascarse'],['fall','Perder el equilibrio'],['bored','Aburrirse'],['sleep','Dormir']],
