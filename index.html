@@ -1554,7 +1554,9 @@ function drawBtn(b){const x=b.cv.getContext('2d');x.clearRect(0,0,128,128);const
  x.fillStyle='#15121c';x.font='700 '+(f>0?54:40)+'px Fredoka, sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=8;x.strokeStyle='#fffaf0';
  const t=f>0?String(Math.ceil(b.timer)):b.time+'s';x.strokeText(t,64,68);x.fillText(t,64,68);b.tx.needsUpdate=true}
 
-function buildLevel(i){
+/* compila los materiales del mundo antes de jugar, para que no se trabe al verlos por primera vez */
+function warmUp(){try{cam.layers.enableAll();R.compile(scene,cam)}catch{}}
+function buildLevel(i){lvlStart=performance.now();
  disposeWorld();scene.remove(world);world=new T.Group();scene.add(world);
  const L=LEVELS[i];
  level={L,i,solids:[],doors:[],bridges:[],lifts:[],movers:[],plates:[],buttons:[],crates:[],cracks:[],winds:[],lasers:[],receivers:[],pads:[],sums:[],slots:[],words:[],sockets:[],dials:[],notes:[],goal:L.goal,on:{},cps:L.cps};
@@ -2010,8 +2012,8 @@ function fpCam(c,p,yw,pt){const bob=p.onGround&&Math.hypot(p.vel[0],p.vel[2])>.5
  const fx=-Math.sin(yw),fz=-Math.cos(yw),cp=Math.cos(pt);c.lookAt(e[0]+fx*cp,e[1]+Math.sin(pt),e[2]+fz*cp)}
 function follow(c,pos,dt,dist=9,h=6,yw=camYaw){tv.set(pos[0]+Math.sin(yw)*dist,pos[1]+h,pos[2]+Math.cos(yw)*dist);c.position.lerp(tv,Math.min(1,dt*6));c.lookAt(pos[0],pos[1]+1,pos[2])}
 /* calidad automática: si el equipo va lento, baja resolución y luego sombras */
-let pfAcc=0,pfN=0,pfLvl=0,pfHold=0;
-function perf(ms){if(!(ms>0)||ms>400)return;fpsShow(ms);if(!playing||PZ.on||PH.on)return;pfAcc+=ms;pfN++;if(pfN<90)return;const avg=pfAcc/pfN;pfAcc=0;pfN=0;
+let pfAcc=0,pfN=0,pfLvl=0,pfHold=0,lvlStart=0;
+function perf(ms){if(!(ms>0)||ms>400)return;fpsShow(ms);if(!playing||PZ.on||PH.on||performance.now()-lvlStart<4000){pfAcc=0;pfN=0;return}pfAcc+=ms;pfN++;if(pfN<90)return;const avg=pfAcc/pfN;pfAcc=0;pfN=0;
  if(pfHold>0){pfHold--;return}
  if(avg>21.5&&GFX.q>0){pfLvl++;pfHold=2;GFX.q--;GFX.auto++;applyGfx(false);setLights();toast('Bajé la calidad a '+GFXN[GFX.q]+' para que vaya más fluido')}}
 /* contador de FPS (se activa en la pausa) */
@@ -2061,13 +2063,13 @@ function loop(t){requestAnimationFrame(loop);
  /* quien se une toma solo al personaje que quedó libre */
  if(q&&room&&room.guest&&q.ch===active&&CH[q.ch]&&!finished)switchRole(active==='nubi'?'roca':'nubi');
  if(q&&room&&room.guest&&!S.synced&&players[active]){S.synced=true;
-  if((q.lv|0)!==S.lv){S.lv=q.lv|0;buildLevel(S.lv);intro()}
+  if((q.lv|0)!==S.lv){S.lv=q.lv|0;buildLevel(S.lv);warmUp();intro()}
   const me=players[active],cp=(q.cp|0);me.cpi=cp>=-1?cp:-1;me.vel=[0,0,0];
   const gx=+q.x||0,gy=+q.y||0,gz=+q.z||0,side=[[1.3,0],[-1.3,0],[0,1.3],[0,-1.3]].find(([a,b])=>groundBelow(gx+a,gz+b,gy+.5,null)>gy-.3)||[0,0];
   ppos(me,[gx+side[0],gy+.05,gz+side[1]]);me.safe=[...me.pos];remote.pos=[gx,gy,gz];
   for(const k in lyaw)lyaw[k].t=lyaw[k].c=0;yaw=camYaw=+q.r+Math.PI||0;pitchG=0;
   setTimeout(()=>toast('Te uniste a '+(remote&&remote.nm?remote.nm:'tu compañero')),300)}
- if(q&&(q.lv|0)>S.lv&&!finished){S.lv=q.lv|0;buildLevel(S.lv);intro()}
+ if(q&&(q.lv|0)>S.lv&&!finished){S.lv=q.lv|0;buildLevel(S.lv);warmUp();intro()}
  /* física en pasos fijos para que saltos y alturas sean iguales en cualquier equipo */
  const ns=Math.max(1,Math.min(4,Math.round(dt*60))),sd=dt/ns;let chars;
  for(let st=0;st<ns;st++){for(const k in players)stepPlayer(players[k],sd,S.mode==='local'||k===active);
@@ -2183,7 +2185,7 @@ function frameEnd(){const w=innerWidth,h=innerHeight;if(w!==rsW||h!==rsH)resize(
 function nextLevel(){goalT=0;emit(level.gc[0],level.gc[1]+1,level.gc[2],'#ffcf3f',40,4,6,1.2,9);
  const i=S.lv;prog.done[i]=true;if(!prog.best[i]||lvT<prog.best[i])prog.best[i]=Math.round(lvT);addTime(i,lvT);cpClear();saveProg();renderLevels();
  if(S.lv>=LEVELS.length-1){if(!finished){finished=true;sfx('win');$('wintxt').textContent='Superaron los '+LEVELS.length+' mundos del castillo trabajando juntos.';$('win').classList.add('on');$('again').focus()}return}
- S.lv++;buildLevel(S.lv);intro()}
+ S.lv++;buildLevel(S.lv);warmUp();intro()}
 function celebrate(){cele=1.7;sfx('level');for(const k in players)voice(players[k],'yay');if(remote)voice(remote,'yay');shake=Math.max(shake,.25);
  const cc=['#ffcf3f','#ff5f97','#2fe0bf','#a98bff','#5aa9ff','#ff9a3c'];cc.forEach(c=>emit(level.gc[0],level.gc[1]+1.2,level.gc[2],c,8,5,6,1.6,8,.4));cc.forEach(c=>emitG(level.gc[0],level.gc[1]+1.2,level.gc[2],c,14,5,5,1.8,4,.5));
  $('introt').textContent='¡Mundo superado!';{const i=S.lv,was=prog.best[i],rec=!was||lvT<was,ni=(prog.items[i]||[]).length,st=1+(Math.round(lvT)<=parOf(i)||(was&&was<=parOf(i))?1:0)+(ni>=((prog.cnt||{})[i]??6)?1:0);$('introp').textContent=starStr(st)+'  ·  Tiempo '+fmt(lvT)+(rec?'  ·  ¡Nuevo récord!':'')}$('intro').classList.add('on');clearTimeout(introTO);introTO=setTimeout(()=>$('intro').classList.remove('on'),1500)}
@@ -2225,7 +2227,7 @@ function startGame(mode){
  else{players[S.ch]=mkPlayer(S.ch,S.skins[S.ch]);active=S.ch}
  document.body.classList.toggle('loc',mode==='local');document.body.classList.toggle('onl',mode==='online');padEnd.forEach(f=>f());$('powb').textContent='Agarrar';$('powb2').textContent='Agarrar';
  $('codepill').hidden=mode!=='online';$('codetxt').textContent=S.code;
- yaw=camYaw=0;buildLevel(S.lv);intro();drawCtrls();
+ yaw=camYaw=0;buildLevel(S.lv);warmUp();intro();drawCtrls();
  {const cp=(room&&room.guest)?null:cpLoad();if(cp&&cp.lv===S.lv&&level.cps[cp.cpi]){for(const k in players){players[k].cpi=cp.cpi;respawn(players[k])}setTimeout(()=>toast('Sigues desde el último punto de control'),600)}}
  $('menu').classList.remove('on');document.body.classList.add('playing');playing=true;lastNet='';
 }
@@ -2297,6 +2299,10 @@ async function joinRoom(code,host){
  if(!r){$('menuerr').textContent=ROOM_ERR[err]||'No se pudo entrar a la sala (la conexión está lenta). Intenta de nuevo en unos segundos.';return}
  room=r;try{room.guest=!host}catch{}
  S.code=code;S.lv=S.start;powCount={sn:0,gp:0};try{history.replaceState(null,'','#'+code)}catch{}
+ if(!host){$('onnote').textContent='Esperando a tu compañero…';const t0=performance.now();
+  while(performance.now()-t0<3000){let pr=null;try{pr=(room.peers()||[]).find(x=>x&&!x.sameTab&&x.presence)}catch{}
+   if(pr&&pr.presence&&pr.presence.lv!=null){S.lv=Math.max(0,Math.min(LEVELS.length-1,pr.presence.lv|0));break}await new Promise(ok=>setTimeout(ok,80))}
+  $('onnote').textContent=readyTxt()}
  startGame('online');
 }
 function newCode(){const a='abcdefghjkmnpqrstuvwxyz23456789';let c='sala-';const rv=(window.crypto&&crypto.getRandomValues)?crypto.getRandomValues(new Uint8Array(4)):[0,0,0,0].map(()=>Math.random()*256|0);for(const v of rv)c+=a[v%a.length];return c}
@@ -2755,6 +2761,7 @@ async function connectOnline(){if(NET.kind||onlBusy)return;onlBusy=true;onlState
  if(!NET.kind)onlState('no',window.claude?NO_ONLINE:'No se pudo conectar el modo online. Revisa tu internet y toca Reintentar la conexión. El modo local sí funciona.')}
 connectOnline();
 $('onlretry').onclick=()=>connectOnline();
+setTimeout(()=>{try{SKINS.forEach(s=>atlas(s.id));HATS.forEach(h=>{if(h[0]!=='none')hatCanvas(h[0])});bubbleTex('…','#5aa9ff').dispose()}catch{}},1200);
 
 /* ---------- recarga en caliente ---------- */
 function boot(d){
