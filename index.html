@@ -178,7 +178,7 @@ kbd{display:inline-grid;place-items:center;min-width:32px;height:32px;padding:0 
   <div class="panel" id="pn-chars" role="tabpanel">
    <button class="back" data-back>◂ Volver</button>
    <h2 class="ph">Personajes</h2><p class="pd">Los dos son solo de aspecto: todos tienen las mismas habilidades. Elige para quién estás escogiendo y toca un personaje. Pueden repetir el mismo.</p>
-   <div class="who"><button id="for1" aria-pressed="true">Elegir para Jugador 1</button><button id="for2" aria-pressed="false">Elegir para Jugador 2</button><button id="editnames">Cambiar nombres</button></div>
+   <div class="who"><button id="for1" aria-pressed="true">Elegir para Jugador 1</button><button id="for2" aria-pressed="false">Elegir para Jugador 2</button><button id="editnames">Cambiar mi nombre</button></div>
    <div id="chars" class="chrow"></div>
   </div>
   <div class="panel" id="pn-lvls" role="tabpanel">
@@ -324,7 +324,7 @@ body.loc #xh1{left:25%}body.loc #xh2{left:75%}
 #covhint{position:absolute;left:0;right:0;bottom:4.5%;margin:0;text-align:center;font:700 clamp(16px,2.4vw,24px) Fredoka,Nunito,sans-serif;color:#fffaf0;text-shadow:0 3px 0 #2b2346,0 0 12px rgb(43 35 70/.8);animation:covblink 1.8s ease-in-out infinite;pointer-events:none}
 @keyframes covblink{50%{opacity:.35}}
 </style>
-<div id="names" role="dialog" aria-modal="true" aria-labelledby="namest"><div class="box"><h2 id="namest">¿Cómo se llaman?</h2><p>Su nombre aparecerá sobre su personaje en vez de J1 y J2.</p><label class="nmf p1c">Jugador 1<input id="name1" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Escribe tu nombre"></label><label class="nmf p2c">Jugador 2<input id="name2" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Escribe tu nombre"></label><p class="nmhint">Online, cada uno escribe su nombre en su propio dispositivo.</p><div class="nmrow"><button id="namesok">Continuar</button><button id="namesskip" class="ghost">Saltar</button></div></div></div>
+<div id="names" role="dialog" aria-modal="true" aria-labelledby="namest"><div class="box"><h2 id="namest">¿Cómo te llamas?</h2><p id="namesp">Tu nombre aparecerá sobre tu personaje.</p><label class="nmf" id="namelbl">Tu nombre<input id="name1" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Escribe tu nombre"></label><div class="nmrow"><button id="namesok">Continuar</button><button id="namesskip" class="ghost">Saltar</button></div></div></div>
 <div id="cover" role="button" tabindex="0" aria-label="Pantalla de inicio. Pulsa una tecla para iniciar"><div id="covbg"></div><img id="covimg" src="portada.jpg" alt="Un ratón y un topo saltando en una pradera de noche"><p id="covhint">Pulsa una tecla para iniciar</p></div>
 <div id="win" role="dialog" aria-modal="true" aria-labelledby="wint"><div class="box"><h2 id="wint">¡Lo lograron!</h2><p id="wintxt">Superaron todos los mundos del castillo trabajando juntos.</p><button id="again">Jugar otra vez</button></div></div>
 
@@ -1784,27 +1784,31 @@ function perf(ms){if(!playing||!(ms>0)||ms>400)return;pfAcc+=ms;pfN++;if(pfN<150
 /* ---------- pantalla de inicio: la imagen de portada; se pasa al menú al pulsar una tecla o tocar ---------- */
 const COV={el:$('cover'),on:true};
 
-/* ---------- nombres de los jugadores (se guardan en este dispositivo) ---------- */
+/* ---------- nombres: cada jugador escribe el suyo (se guardan en este dispositivo) ---------- */
 const cleanName=v=>String(v||'').replace(/[<>]/g,'').replace(/\s+/g,' ').trim().slice(0,12);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
-const NAMES={nubi:'',roca:''};try{const v=JSON.parse(localStorage.getItem('nyr-nombres')||'{}');NAMES.nubi=cleanName(v.nubi);NAMES.roca=cleanName(v.roca)}catch{}
-/* online, tu nombre es el de tu casilla; si la dejaste vacía, el de la otra */
-function myName(){return NAMES[active]||NAMES[active==='nubi'?'roca':'nubi']||''}
-function nameFor(role){if(S.mode==='online')return role===active?myName():(remote&&remote.ch===role?remote.nm:'');return NAMES[role]}
-function showNames(){const n1=$('sumn1'),n2=$('sumn2');if(n1)n1.textContent=NAMES.nubi||'Jugador 1';if(n2)n2.textContent=NAMES.roca||'Jugador 2'}
-const NMP={el:$('names'),on:false};
-function namesOpen(){$('name1').value=NAMES.nubi;$('name2').value=NAMES.roca;NMP.el.classList.add('on');NMP.on=true;setTimeout(()=>{$('name1').focus();$('name1').select()},60)}
-function namesClose(save){if(!NMP.on)return;if(save){NAMES.nubi=cleanName($('name1').value);NAMES.roca=cleanName($('name2').value);try{localStorage.setItem('nyr-nombres',JSON.stringify(NAMES))}catch{}}
+/* me: quien usa este dispositivo (Jugador 1 en local, tú online); p2: el Jugador 2 en local */
+const NAMES={me:'',p2:''};try{const v=JSON.parse(localStorage.getItem('nyr-nombres')||'{}');NAMES.me=cleanName(v.me||v.nubi);NAMES.p2=cleanName(v.p2||v.roca)}catch{}
+function myName(){return NAMES.me}
+function nameFor(role){if(S.mode==='online')return role===active?NAMES.me:(remote&&remote.ch===role?remote.nm:'');return role==='nubi'?NAMES.me:NAMES.p2}
+function showNames(){const n1=$('sumn1'),n2=$('sumn2');if(n1)n1.textContent=NAMES.me||'Jugador 1';if(n2)n2.textContent=NAMES.p2||'Jugador 2'}
+function saveNames(){try{localStorage.setItem('nyr-nombres',JSON.stringify(NAMES))}catch{}}
+const NMP={el:$('names'),on:false,who:'me',then:null};
+function namesOpen(who='me',then=null){NMP.who=who;NMP.then=then;const me=who==='me';
+ $('namest').textContent=me?'¿Cómo te llamas?':'Jugador 2, ¿cómo te llamas?';
+ $('namesp').textContent=me?'Tu nombre aparecerá sobre tu personaje.':'Escribe tu nombre para jugar en local. Aparecerá sobre tu personaje.';
+ $('namelbl').firstChild.textContent=me?'Tu nombre':'Nombre del Jugador 2';$('namelbl').className='nmf '+(me?'p1c':'p2c');
+ $('name1').value=me?NAMES.me:NAMES.p2;NMP.el.classList.add('on');NMP.on=true;setTimeout(()=>{$('name1').focus();$('name1').select()},60)}
+function namesClose(save){if(!NMP.on)return;if(save){NAMES[NMP.who]=cleanName($('name1').value);saveNames()}
  NMP.el.classList.remove('on');NMP.on=false;showNames();
  for(const k in players){const p=players[k];const pos=p.pos;scene.remove(p.mesh);const np=mkPlayer(p.ch,p.sk);Object.assign(p,{mesh:np.mesh,nm:np.nm});p.pos=pos}
- if(playing)drawCtrls();setTimeout(()=>{const b=$('local');b&&b.focus()},60)}
-$('namesok').onclick=()=>namesClose(true);$('namesskip').onclick=()=>namesClose(false);$('editnames').onclick=namesOpen;
+ if(playing)drawCtrls();const f=NMP.then;NMP.then=null;if(f)f();else setTimeout(()=>{const b=$('local');b&&b.focus()},60)}
+$('namesok').onclick=()=>namesClose(true);$('namesskip').onclick=()=>namesClose(false);$('editnames').onclick=()=>namesOpen('me');
 addEventListener('keydown',e=>{if(!NMP.on||COV.on)return;e.stopImmediatePropagation();
- if(e.key==='Enter'){e.preventDefault();if(document.activeElement===$('name1')){$('name2').focus();$('name2').select()}else namesClose(true)}
- else if(e.key==='Escape'){e.preventDefault();namesClose(false)}},true);
+ if(e.key==='Enter'){e.preventDefault();namesClose(true)}else if(e.key==='Escape'){e.preventDefault();namesClose(false)}},true);
 addEventListener('keyup',e=>{if(NMP.on)e.stopImmediatePropagation()},true);
 showNames();
-function coverClose(){if(!COV.on)return;COV.on=false;COV.el.classList.add('off');setTimeout(()=>{COV.el.style.display='none'},750);audioUnlock();setTimeout(namesOpen,400)}
+function coverClose(){if(!COV.on)return;COV.on=false;COV.el.classList.add('off');setTimeout(()=>{COV.el.style.display='none'},750);audioUnlock();setTimeout(()=>namesOpen('me'),400)}
 COV.el.addEventListener('pointerdown',e=>{e.preventDefault();coverClose()});
 addEventListener('keydown',e=>{if(COV.on){e.preventDefault();e.stopImmediatePropagation();coverClose()}},true);
 function loop(t){requestAnimationFrame(loop);
@@ -2043,7 +2047,7 @@ function newCode(){const a='abcdefghjkmnpqrstuvwxyz23456789';let c='sala-';const
 $('create').onclick=()=>{const c=newCode();$('code').value=c;joinRoom(c,true)};
 $('join').onclick=()=>joinRoom(norm($('code').value));
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('join').click()});
-$('local').onclick=()=>{S.lv=S.start;S.code='';startGame('local')};
+$('local').onclick=()=>namesOpen('p2',()=>{S.lv=S.start;S.code='';startGame('local')});
 $('again').onclick=()=>{S.lv=0;finished=false;$('win').classList.remove('on');buildLevel(0);intro()};
 $('tomenu').onclick=toMenu;
 $('respawn').onclick=()=>{for(const k in players)respawn(players[k])};
