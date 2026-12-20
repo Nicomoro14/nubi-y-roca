@@ -1168,7 +1168,10 @@ function makeChar(id,role,name){const s=SKIN[id],hv=role==='roca',g=new T.Group(
  const hh=1.7;sp.scale.set(hh*A.cw/CH_,hh,1);b.add(sp);
  const sh=new T.Mesh(shGeo,shadowM);sh.scale.set(1.15,1,1.15);sh.position.y=.03;sh.renderOrder=1;g.add(sh);
  const shp=new T.Mesh(shProxyG,shProxyM);shp.scale.set(Math.min(1.1,hh*A.cw/CH_*.62),hh*.92,Math.min(1.1,hh*A.cw/CH_*.62));shp.position.y=hh*.47;shp.castShadow=true;shp.renderOrder=-5;b.add(shp);
- const l=label(name?name:(hv?'J2 ':'J1 ')+s.name,hv?'#e07a35':'#3d8fe0');l.position.y=hh+.16;g.add(l);
+ const l=label(name?name:(hv?'J2 ':'J1 ')+s.name,hv?'#e07a35':'#3d8fe0');/* el nombre va justo encima de la cabeza: se mide dónde empieza el dibujo en su cuadro */
+ let top=hh;try{const cv=A.t.image,cx=cv.getContext('2d'),d=cx.getImageData(2,2,A.cw,CH_).data;let row=0;
+  outer:for(;row<CH_;row++)for(let x=0;x<A.cw;x++)if(d[(row*A.cw+x)*4+3]>40)break outer;top=hh*(1-row/CH_)}catch{}
+ l.position.y=top+.2;g.add(l);
  g.userData={b,sp,tex,A,base:[hh*A.cw/CH_,hh],l,shp,sh,view:-1,frame:-1};return g}
 function setFrame(u,view,frame){if(u.view===view&&u.frame===frame)return;u.view=view;u.frame=frame;const A=u.A;u.tex.offset.set((frame*A.PW+2)/A.W,1-(view*A.PH+2+CH_)/A.H)}
 /* vista según el ángulo relativo a la cámara: 4 direcciones, u 8 si el personaje tiene diagonales */
