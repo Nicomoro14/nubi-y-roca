@@ -1942,7 +1942,7 @@ function buildLevel(i){lvlStart=performance.now();
   if(c.fixed){const bs=outline(new T.Mesh(new T.CylinderGeometry(.62,.7,.12,16),M('#3a3550')),.03);bs.position.y=-CS/2+.02;g.add(bs)}
   if(kind==='prism'){const ar=outline(new T.Mesh(new T.ConeGeometry(.16,.4,10),M('#2fa8c9')),.03);ar.rotation.x=Math.PI/2;ar.position.set(0,CS/2+.12,.18);g.add(ar)}
   world.add(g);const shd=new T.Mesh(shGeo,shadowM);shd.renderOrder=1;world.add(shd);
-  const cr={x0:c.x,y0:y,z0:c.z,pos:[c.x,y,c.z],vel:[0,0,0],w:CS,h:CS,d:CS,m:g,shd,box:{min:[0,0,0],max:[0,0,0]},onGround:false,kind,ch:c.ch,dir:c.dir|0,dir0:c.dir|0,held:null,fixed:!!c.fixed,dg:c.dg};crBox(cr);level.crates.push(cr)});
+  const cs_=kind==='letter'?.58:CS;const cr={x0:c.x,y0:y,z0:c.z,pos:[c.x,y,c.z],vel:[0,0,0],w:cs_,h:cs_,d:cs_,sz:cs_/CS,m:g,shd,box:{min:[0,0,0],max:[0,0,0]},onGround:false,kind,ch:c.ch,dir:c.dir|0,dir0:c.dir|0,held:null,fixed:!!c.fixed,dg:c.dg};crBox(cr);level.crates.push(cr)});
  L.lasers.forEach(d=>{const y=d.y||0,b=bx(d.x,d.z,.9,.9,y,.9);level.solids.push(b);
   const g=new T.Group();g.position.set(d.x,y+.45,d.z);g.rotation.y=Math.atan2(DIRS[d.dir][0],DIRS[d.dir][1]);world.add(g);
   g.add(outline(new T.Mesh(new T.BoxGeometry(.9,.9,.9),rockM),.05));const lens=outline(new T.Mesh(new T.CylinderGeometry(.22,.26,.2,16),M('#ff4fa3',{emissive:C('#ff4fa3'),emissiveIntensity:.9})),.03);lens.rotation.x=Math.PI/2;lens.position.z=.5;g.add(lens);
@@ -2402,9 +2402,9 @@ function loop(t){requestAnimationFrame(loop);
   chars=updateWorld(sd)}
  stepZ(dt);for(const k in players){animChar(players[k],dt,false);charLight(players[k],dt)}
  if(remote&&remote.lv===S.lv){animChar(remote,dt,true);charLight(remote,dt)}
- level.crates.forEach(cr=>{if(cr.shd)placeShadow(cr.shd,cr.pos[0],cr.pos[1],cr.pos[2],cr.held?.8:1.45,cr.box,false);const lp=cr.lp||(cr.lp=[...cr.pos]),sp=Math.hypot(cr.pos[0]-lp[0],cr.pos[2]-lp[2])/Math.max(dt,1e-3);cr.lp=[...cr.pos];
+ level.crates.forEach(cr=>{if(cr.shd)placeShadow(cr.shd,cr.pos[0],cr.pos[1],cr.pos[2],(cr.held?.8:1.45)*(cr.sz||1),cr.box,false);const lp=cr.lp||(cr.lp=[...cr.pos]),sp=Math.hypot(cr.pos[0]-lp[0],cr.pos[2]-lp[2])/Math.max(dt,1e-3);cr.lp=[...cr.pos];
   cr.wob=Math.max(0,(cr.wob||0)-dt*3);if(sp>.5)cr.wob=Math.min(1,cr.wob+dt*8);
-  cr.m.scale.setScalar(cr.held?.55:1);cr.m.position.set(cr.pos[0],cr.pos[1]+(cr.held?.25:cr.h/2)+Math.abs(Math.sin(time*18))*.03*cr.wob,cr.pos[2]);cr.m.rotation.y=Math.atan2(DIRS[cr.dir|0][0],DIRS[cr.dir|0][1]);cr.m.rotation.z=Math.sin(time*18)*.04*cr.wob;cr.m.rotation.x=Math.cos(time*15)*.03*cr.wob});
+  cr.m.scale.setScalar((cr.held?.55:1)*(cr.sz||1));cr.m.position.set(cr.pos[0],cr.pos[1]+(cr.held?.25:cr.h/2)+Math.abs(Math.sin(time*18))*.03*cr.wob,cr.pos[2]);cr.m.rotation.y=Math.atan2(DIRS[cr.dir|0][0],DIRS[cr.dir|0][1]);cr.m.rotation.z=Math.sin(time*18)*.04*cr.wob;cr.m.rotation.x=Math.cos(time*15)*.03*cr.wob});
  /* tiempo */
  if(!finished&&cele<=0){lvT+=dt;const sc=lvT|0;if(sc!==lastSec){lastSec=sc;$('lvtime').textContent=fmt(sc);$('ctrls').classList.toggle('dim',sc>12)}}
  /* meta */
