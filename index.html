@@ -1962,7 +1962,7 @@ function buildLevel(i){lvlStart=performance.now();
   level.pads.push({...d,y,vy:d.vy||13,top,ar,mt,coil,sq:0,zone:{min:[d.x-.75,y-.1,d.z-.75],max:[d.x+.75,y+.5,d.z+.75]}})});
  L.sums.forEach(d=>{const st=signTex((x,w,h,cur,ok)=>{pill(x,w,h,ok?'#b8f5c8':'#fffaf0');bigText(x,'suma '+cur+' / '+d.target,w/2,h/2+4,52)});const sp=signSprite(st,d.x,(d.y||0)+3,d.z,2.6,1.3);
   level.sums.push({...d,st,sp,cur:-1})});
- L.words.forEach(d=>{const st=signTex((x,w,h,txt,ok)=>{x.fillStyle=ok?'rgba(40,120,70,.85)':'rgba(21,18,28,.75)';x.beginPath();x.roundRect?x.roundRect(6,20,w-12,h-40,30):x.rect(6,20,w-12,h-40);x.fill();x.font='600 54px Fredoka, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fffaf0';x.fillText(txt||'',w/2,h/2+3)},420,128);const sp=signSprite(st,d.x,(d.y||0)+2.6,d.z,2.4,.73);
+ L.words.forEach(d=>{const st=signTex((x,w,h,txt,ok)=>{x.fillStyle=ok?'rgba(40,120,70,.85)':'rgba(21,18,28,.75)';x.beginPath();x.roundRect?x.roundRect(6,20,w-12,h-40,30):x.rect(6,20,w-12,h-40);x.fill();x.font='600 54px Fredoka, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fffaf0';x.fillText(txt||'',w/2,h/2+3)},420,128);const sp=d.flat?signPlane(st,d.x,(d.y||0)+2.6,d.z,2.4,.73):signSprite(st,d.x,(d.y||0)+2.6,d.z,2.4,.73);
   if(d.clue){const c2=signTex((x,w,h)=>{pill(x,w,h,'#efe8ff');bigText(x,d.clue,w/2,h/2+3,Math.min(46,700/d.clue.length*1.6))},512,110);signSprite(c2,d.x,(d.y||0)+4.3,d.z,5,1.07);c2.draw()}
   level.words.push({...d,st,sp,txt:null})});
  L.slots.forEach(d=>{const y=d.y||0;const m=outline(new T.Mesh(new T.BoxGeometry(1.2,.12,1.2),M('#efe8ff')),.03);m.position.set(d.x,y+.06,d.z);world.add(m);
@@ -2120,6 +2120,7 @@ function glyph(x,it,cx,cy,r){const ink='#15121c';x.save();x.translate(cx,cy);x.l
  else if(name==='>'){x.lineWidth=Math.max(4,r*.16);x.beginPath();x.moveTo(-r*.6,0);x.lineTo(r*.5,0);x.moveTo(r*.15,-r*.35);x.lineTo(r*.55,0);x.lineTo(r*.15,r*.35);x.stroke()}
  else{x.fillStyle=ink;x.font='700 '+Math.round(r*1.5)+'px Fredoka, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(name,0,r*.08)}
  x.restore()}
+function signPlane(st,x,y,z,sx,sy,ry=0){const m=new T.Mesh(new T.PlaneGeometry(sx,sy),own(new T.MeshBasicMaterial({map:st.tx,transparent:true,fog:false,side:T.DoubleSide})));m.position.set(x,y,z);m.rotation.y=ry;world.add(m);return m}
 function signSprite(st,x,y,z,sx=2.2,sy=1.1){const sp=new T.Sprite(own(new T.SpriteMaterial({map:st.tx,depthTest:true,fog:false})));sp.scale.set(sx,sy,1);sp.position.set(x,y,z);world.add(sp);return sp}
 function faceTex(draw){return ctex(128,(x,s)=>{x.fillStyle='#fffaf0';x.fillRect(0,0,s,s);x.lineWidth=10;x.strokeStyle='#15121c';x.strokeRect(5,5,s-10,s-10);draw(x,s)},false)}
 const TEXC={};
@@ -3110,7 +3111,7 @@ function addAntechamber(L,i){if(L.panel||L._ante)return;L._ante=true;L.ante=true
 function expandPanel(L,i){if(!L.panel)addAntechamber(L,i);if(!L.panel||L._px)return;const P=L.panel,V=manVariant(i),S_=panelSolve(P,V);L._px=true;P.sol=S_;P.V=V;
  ['notes','dials','words','slots','crates','plates','gates'].forEach(k=>L[k]=L[k]||[]);
  const W=P.word,sx=P.slots;W.split('').forEach((c,k)=>L.slots.push({x:sx.x+(k-(W.length-1)/2)*1.4,z:sx.z,w:'pw',i:k}));
- L.words.push({id:'pw',word:W,on:'pw',x:sx.x,z:sx.z-.6,y:2.2});
+ L.words.push({id:'pw',word:W,on:'pw',x:sx.x,z:sx.z-.6,y:2.2,flat:true});
  const lp=manShuffle(manRng(W.length*97+P.serial.charCodeAt(0)+i),P.letters);[...W,...P.decoys].forEach((c,k)=>{const q=lp[k%lp.length];L.crates.push({x:q[0],z:q[1],kind:'letter',ch:c})});
  L.dials.push({x:P.dials[0][0],z:P.dials[0][1],g:'pd',want:S_.dA,col:V.dcol[0][1],on:'pd'},{x:P.dials[1][0],z:P.dials[1][1],g:'pd',want:S_.dB,col:V.dcol[1][1],on:'pd'},{x:P.dials[2][0],z:P.dials[2][1],g:'pd',want:S_.dE,col:'#ffffff',on:'pd'});
  P.plates.forEach((q,k)=>{const n=k+1,on=n===S_.plate?'pc':n===S_.trap?'pt':'px'+n;L.plates.push({x:q[0],z:q[1],on});(P.badges=P.badges||[]).push([q[0],q[1],n])});
@@ -3119,9 +3120,9 @@ function buildPanel(L){if(!L.panel||!L.panel.sol)return;const P=L.panel,S_=P.sol
  const st=signTex((x,w,h)=>{pill(x,w,h,'#1d2a24');x.fillStyle='#9dffb8';x.textAlign='left';x.textBaseline='middle';x.font='700 34px monospace';
   x.fillText('SERIE  '+P.serial,30,52);x.font='700 30px monospace';x.fillText('MENSAJE',30,112);x.font='700 '+(S_.enc.length>5?34:40)+'px monospace';x.fillText(S_.enc.join(' '),30,166);
   x.font='600 22px Fredoka, sans-serif';x.fillStyle='#cfe';x.fillText('Manual del mundo: tecla M  ·  ❚❚ → Manual',30,h-40)},640,300);st.draw();
- signSprite(st,P.at[0],P.at[2]||3,P.at[1],5,2.35);
+ signPlane(st,P.at[0],P.at[2]||3,P.at[1]+.04,5,2.35);
  if(P.eye)buildEyeDigit(P,level.manV);
- (P.badges||[]).forEach(([bx_,bz,n])=>{const b=signTex((x,w,h)=>{x.fillStyle='rgba(21,18,28,.85)';x.beginPath();x.arc(w/2,h/2,w/2-6,0,7);x.fill();x.fillStyle='#fffaf0';x.font='600 74px Fredoka, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(String(n),w/2,h/2+5)},128,128);b.draw();signSprite(b,bx_,1.25,bz,.5,.5)});
+ (P.badges||[]).forEach(([bx_,bz,n])=>{const b=signTex((x,w,h)=>{x.fillStyle='rgba(21,18,28,.85)';x.beginPath();x.arc(w/2,h/2,w/2-6,0,7);x.fill();x.fillStyle='#fffaf0';x.font='600 74px Fredoka, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(String(n),w/2,h/2+5)},128,128);b.draw();signPlane(b,-6.9,1.3,bz,.6,.6,Math.PI/2)});
  [['r','#ff4f4f'],['a','#4f8bff'],['v','#4fdc6a']].forEach(([k,c],j)=>{const lit=!!P.lights[k];const m=own(new T.MeshStandardMaterial({color:lit?C(c):C('#3a3a44'),emissive:lit?C(c):C('#000000'),emissiveIntensity:lit?1.4:0,roughness:.4}));
   const s=outline(new T.Mesh(new T.SphereGeometry(.32,18,12),m),.03);s.position.set(P.lamps[0]+j*.9,P.lamps[2],P.lamps[1]);world.add(s);if(lit)glow(P.lamps[0]+j*.9,P.lamps[2],P.lamps[1]+.1,c,1.6,.7)})}
 /* cifra que solo se lee desde la marca del ojo (anamorfosis) */
