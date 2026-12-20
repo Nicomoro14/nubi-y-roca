@@ -455,6 +455,8 @@ const G=22;
 
 /* ---------- niveles ---------- */
 const bx=(x,z,w,d,y0,h)=>({min:[x-w/2,y0,z-d/2],max:[x+w/2,y0+h,z+d/2]});
+const GATE_TXT={and:'Y',or:'O',not:'NO',xor:'SOLO 1'};
+const GATE_INFO={and:'todas',or:'alguna',not:'ninguna',xor:'solo una'};
 const LEVELS=[
  {name:'1 · La compuerta',dif:4,
   spawn:{nubi:[-1.5,0,-1],roca:[1.5,0,-1]},
@@ -470,61 +472,78 @@ const LEVELS=[
    {op:'not',in:['d'],out:'o3',x:5.2,z:-32},{op:'xor',in:['d','e'],out:'o5',x:-5.2,z:-36},{op:'or',in:['o5','f'],out:'o6',x:5.2,z:-37.5}],
   cps:[{z:-13.4,y:0,p:[0,0,-15]},{z:-31.4,y:0,p:[3,0,-33]},{z:-41.4,y:0,p:[0,0,-45]}],
   goal:bx(0,-50.5,4,3,1,2)},
- {name:'2 · El escalón',dif:3,
+ {name:'2 · El escalón',dif:4,
   spawn:{nubi:[-1.5,0,-1],roca:[1.5,0,-1]},
-  ground:[bx(0,-8,12,20,-1,1),bx(0,-27,12,18,-1,3.6),bx(0,-38.5,12,5,-1,6.6)],
-  walls:[bx(-6.2,-8,.4,20,0,1),bx(6.2,-8,.4,20,0,1),bx(-6.2,-27,.4,18,2.6,1),bx(6.2,-27,.4,18,2.6,1),bx(3.4,-6,.4,3.4,0,3),bx(4.7,-7.9,2.2,.4,0,3),
-   bx(-3.75,-30,4.5,.6,2.6,4.4),bx(3.75,-30,4.5,.6,2.6,4.4)],
-  doors:[{b:bx(4.7,-4.1,2.2,.4,0,3),on:'k'},{b:bx(0,-30,3,.6,2.6,4.4),on:'m'}],
-  crates:[{x:4.7,z:-6}],
-  buttons:[{x:5,z:-20.5,y:2.6,on:'m',time:3}],
-  plates:[{x:-4,z:-5,on:'k'},{x:-2,z:-14,on:'a',need:2},{x:-3,z:-22,on:'a',y:2.6}],
-  lifts:[{x:4.5,z:-16.6,w:2.4,d:2.4,y0:0,y1:2.6,on:'a'},{x:-4,z:-34.6,w:2.6,d:2.6,y0:2.6,y1:5.6,need:2}],
-  cps:[{z:-18.3,y:2.6,p:[0,2.6,-20]},{z:-30.4,y:2.6,p:[0,2.6,-32]}],
-  goal:bx(0,-38.6,4,3,5.6,2)},
- {name:'3 · Cubos y resortes',dif:3,
+  ground:[bx(0,-7,12,16,-1,1),bx(0,-21,12,12,-1,3.6),bx(-2,-29.5,1.6,1.6,-1,4.4),bx(1,-32,1.6,1.6,-1,5.2),bx(3.5,-34.5,1.6,1.6,-1,6),bx(0,-46,12,12,-1,6),bx(0,-54,12,4,-1,9)],
+  walls:[bx(-6.2,-7,.4,16,0,1),bx(6.2,-7,.4,16,0,1),bx(3,-8.5,.4,5,0,3),bx(6,-8.5,.4,5,0,3),
+   bx(-6.2,-21,.4,12,2.6,1),bx(6.2,-21,.4,12,2.6,1),bx(-3.75,-24,4.5,.6,2.6,4.4),bx(3.75,-24,4.5,.6,2.6,4.4),
+   bx(-6.2,-46,.4,12,5,1),bx(6.2,-46,.4,12,5,1),bx(-3.75,-46,4.5,.6,5,4.4),bx(3.75,-46,4.5,.6,5,4.4),bx(-6.2,-54,.4,4,8,1),bx(6.2,-54,.4,4,8,1)],
+  doors:[{b:bx(0,-24,3,.6,2.6,4.4),on:'d1'},{b:bx(0,-46,3,.6,5,4.4),on:'d3'}],
+  crates:[{x:-4,z:-10}],
+  plates:[{x:-4,z:-4,on:'a'},{x:4.6,z:-9.2,on:'b'},{x:2,z:-17,y:2.6,on:'c'},{x:-4,z:-20.5,y:2.6,on:'d'},{x:4,z:-20.5,y:2.6,on:'e'},
+   {x:3.5,z:-34.5,y:5,on:'g'},{x:-3,z:-43.5,y:5,on:'j'},{x:3,z:-48.5,y:5,on:'k'}],
+  buttons:[{x:4,z:-26,y:2.6,on:'t',time:3}],
+  gates:[{op:'not',in:['b'],out:'nb',x:2.4,z:-4.6},{op:'and',in:['a','nb'],out:'g1',x:-1.2,z:-7.8},{op:'or',in:['g1','c'],out:'l1',x:1.4,z:-11.6},
+   {op:'or',in:['e','t'],out:'et',x:5.3,z:-18,y:2.6},{op:'and',in:['d','et'],out:'d1',x:-5.3,z:-22.6,y:2.6},
+   {op:'not',in:['g'],out:'ng',x:-5.3,z:-26.2,y:2.6},{op:'xor',in:['j','k'],out:'d3',x:-5.3,z:-44.6,y:5}],
+  bridges:[{b:bx(3.5,-37.65,1.4,4.7,4.6,.4),on:'ng'}],
+  lifts:[{x:4.5,z:-13.4,w:2.4,d:2.4,y0:0,y1:2.6,on:'l1'},{x:0,z:-50,w:2.6,d:2.6,y0:5,y1:8,need:2}],
+  cps:[{z:-15.4,y:2.6,p:[0,2.6,-17]},{z:-24.4,y:2.6,p:[0,2.6,-26]},{z:-40.4,y:5,p:[0,5,-42]},{z:-46.4,y:5,p:[0,5,-48]},{z:-52.2,y:8,p:[0,8,-53.5]}],
+  goal:bx(0,-54.6,4,2.4,8,2)},
+ {name:'3 · Cubos y resortes',dif:4,
   spawn:{nubi:[-1.5,0,0],roca:[1.5,0,0]},
-  ground:[bx(0,-11,14,26,-1,1),bx(0,-30,14,12,-1,4.6),bx(0,-38,14,4,-1,4.6),bx(0,-50.5,14,11,-1,4.6)],
-  walls:[bx(-4.25,-10,5.5,.6,0,4.4),bx(4.25,-10,5.5,.6,0,4.4),bx(-7.2,-11,.4,26,0,1),bx(7.2,-11,.4,26,0,1),bx(-4.75,-32,4.5,.6,3.6,4.4),bx(4.75,-32,4.5,.6,3.6,4.4),bx(-7.2,-30,.4,12,3.6,1),bx(7.2,-30,.4,12,3.6,1),bx(-7.2,-38,.4,4,3.6,1),bx(7.2,-38,.4,4,3.6,1),bx(-7.2,-50.5,.4,11,3.6,1),bx(7.2,-50.5,.4,11,3.6,1),bx(-4.25,-52,5.5,.6,3.6,4.4),bx(4.25,-52,5.5,.6,3.6,4.4)],
-  doors:[{b:bx(0,-10,3,.6,0,4.4),on:['a','b']},{b:bx(0,-32,5,.6,3.6,4.4),on:'e'},{b:bx(0,-52,3,.6,3.6,4.4),on:'j'}],
-  plates:[{x:-4.5,z:-6,on:'a'},{x:4.5,z:-6,on:'b'},{x:4.5,z:-14,on:'b'},{x:0,z:-16,on:'c'},{x:-3,z:-28,on:'d',y:3.6},{x:4.5,z:-29.6,on:'e',y:3.6},{x:-4.5,z:-34,on:'e',y:3.6},{x:4.5,z:-37.6,on:'i',y:3.6},{x:4,z:-47,on:'h',y:3.6},{x:-4,z:-49.5,on:'j',y:3.6,need:2}],
-  crates:[{x:0,z:-3},{x:-3,z:-15},{x:-5,y:3.6,z:-37}],
-  pads:[{x:-4.5,z:-22.2,on:'c',vy:13.5},{x:-2.5,z:-39.2,y:3.6,on:'i',vy:13.5}],
-  lifts:[{x:4.5,z:-22.6,w:2.4,d:2.4,y0:0,y1:3.6,on:'d'}],
-  bridges:[{b:bx(0,-42.5,3,5,3.2,.4),on:'h'}],
-  cps:[{z:-10.4,y:0,p:[0,0,-12]},{z:-24.2,y:3.6,p:[0,3.6,-26]},{z:-36.2,y:3.6,p:[0,3.6,-37.5]},{z:-45.4,y:3.6,p:[0,3.6,-46.5]}],
-  goal:bx(0,-54.4,4,2.6,3.6,2)},
- {name:'4 · Rayos',dif:3,
+  ground:[bx(0,-7.5,14,17,-1,1),bx(5,-9,3,3,-1,2.2),bx(0,-23,14,14,-1,4.6),bx(0,-45,14,14,-1,4.6),bx(0,-55.5,14,7,-1,8.6)],
+  walls:[bx(-7.2,-7.5,.4,17,0,1),bx(7.2,-7.5,.4,17,0,1),bx(-7.2,-23,.4,14,3.6,1),bx(7.2,-23,.4,14,3.6,1),bx(-7.2,-45,.4,14,3.6,1),bx(7.2,-45,.4,14,3.6,1),
+   bx(3.1,-48.4,.4,4.2,3.6,3),bx(5.9,-48.4,.4,4.2,3.6,3),bx(-7.2,-55.5,.4,7,7.6,1),bx(7.2,-55.5,.4,7,7.6,1)],
+  crates:[{x:2,z:-3},{x:5,y:1.2,z:-9}],
+  plates:[{x:-5,z:-4,on:'a'},{x:-2,z:-8,on:'b'},{x:0,z:-34,y:3.6,on:'c'},{x:-4,z:-44,y:3.6,on:'d'},{x:-1.5,z:-47,y:3.6,on:'e'},{x:4.5,z:-46.9,y:3.6,on:'g'},{x:-1,z:-57.6,y:7.6,on:'f'}],
+  buttons:[{x:2.4,z:-28.8,y:3.6,on:'t1',time:3.2},{x:2.4,z:-39.2,y:3.6,on:'t2',time:3.2}],
+  gates:[{op:'and',in:['a','b'],out:'p1',x:-6.3,z:-10,col:'#ffe066'},
+   {op:'or',in:['t1','t2'],out:'ot',x:-2.6,z:-28.4,y:3.6,col:'#7fe0ff'},{op:'not',in:['c'],out:'nc',x:-4.6,z:-28.4,y:3.6,col:'#ffb0d8'},{op:'and',in:['ot','nc'],out:'br',x:-3.6,z:-26.2,y:3.6,col:'#b7ff8f'},
+   {op:'xor',in:['d','e'],out:'x1',x:-6.2,z:-49.5,y:3.6,col:'#c8a8ff'},{op:'not',in:['g'],out:'ng',x:1.6,z:-42.6,y:3.6,col:'#ff8fd0'},{op:'and',in:['x1','ng'],out:'p2',x:1.6,z:-45,y:3.6,col:'#9fd6ff'}],
+  pads:[{x:-4.5,z:-13.4,on:'p1',vy:13.5},{x:4.5,z:-49.6,y:3.6,on:'p2',vy:14}],
+  bridges:[{b:bx(0,-34,1.6,8,3.2,.4),on:'br'}],
+  lifts:[{x:-4.6,z:-50.4,w:2.4,d:2.4,y0:3.6,y1:7.6,on:'f'}],
+  cps:[{z:-16.4,y:3.6,p:[0,3.6,-18]},{z:-38.4,y:3.6,p:[0,3.6,-40.5]},{z:-52.2,y:7.6,p:[0,7.6,-54]}],
+  goal:bx(3,-57.4,3,2.6,7.6,2)},
+ {name:'4 · Rayos',dif:4,
   spawn:{nubi:[-1.5,0,.5],roca:[1.5,0,.5]},
-  ground:[bx(0,-9,14,22,-1,1),bx(-5,-18,3,2.6,-1,3),bx(0,-32,14,12,-1,1),bx(0,-46,14,16,-1,1)],
-  walls:[bx(-4.25,-10,5.5,.6,0,4.4),bx(4.25,-10,5.5,.6,0,4.4),bx(-7.2,-9,.4,22,0,1),bx(7.2,-9,.4,22,0,1),bx(-7.2,-32,.4,12,0,1),bx(7.2,-32,.4,12,0,1),
-   bx(1,-6,1,1,0,2.2),bx(3.6,-8.5,.4,2.4,0,3),bx(3.8,-7.1,.8,.4,0,3),bx(6.4,-7.1,1.2,.4,0,3),bx(-7.2,-46,.4,16,0,1),bx(7.2,-46,.4,16,0,1),
-   bx(-4.25,-50,5.5,.6,0,4.4),bx(4.25,-50,5.5,.6,0,4.4),bx(-6.1,-43.6,1.8,.4,0,3),bx(-6.1,-47.8,1.8,.4,0,3)],
-  doors:[{b:bx(0,-10,3,.6,0,4.4),on:'a'},{b:bx(5,-7.1,1.6,.4,0,3),on:'k'},{b:bx(-5,-45.7,.4,4.6,0,3),on:'m'},{b:bx(0,-50,3,.6,0,4.4),on:['x','y','t']}],
-  buttons:[{x:-6,z:-39,on:'t',time:4}],
-  plates:[{x:-1,z:-3.5,on:'k'},{x:5,z:-40,on:'m'}],
-  crates:[{x:-4.5,z:-8.5,kind:'prism',dir:1},{x:5.4,z:-8.6,kind:'prism',dir:1},{x:-5,y:2,z:-18,kind:'prism',dir:1},{x:1,z:-39.5,kind:'prism',dir:1},{x:-6,z:-45.5,kind:'prism',dir:1}],
-  lasers:[{x:-6.3,z:-6,dir:1},{x:-6.3,z:-14,dir:1},{x:-6.4,z:-42,dir:1},{x:6.4,z:-46,dir:3}],
-  receivers:[{x:6.2,z:-2.5,on:'a'},{x:5,z:-29,on:'c'},{x:-4,z:-49.2,on:'x'},{x:4,z:-49.2,on:'y'}],
-  bridges:[{b:bx(0,-23,3,6,-.4,.4),on:'c'}],
-  cps:[{z:-10.4,y:0,p:[0,0,-12]},{z:-26.2,y:0,p:[0,0,-28]},{z:-38.4,y:0,p:[0,0,-40]}],
-  goal:bx(0,-52.4,4,2.4,0,2)},
- {name:'5 · Ajustes',
+  ground:[bx(0,-7,14,16,-1,1),bx(0,-18,14,6,-1,1),bx(-5,-20,2.4,2,-1,2.2),bx(0,-33.5,14,9,-1,1),bx(0,-55,14,10,-1,1),bx(0,-63,14,6,-1,4.6)],
+  walls:[bx(-7.2,-28,.4,56,0,1),bx(7.2,-28,.4,56,0,1),bx(-7.2,-63,.4,6,3.6,1),bx(7.2,-63,.4,6,3.6,1),
+   bx(-4.75,-15,4.5,.6,0,4.4),bx(4.75,-15,4.5,.6,0,4.4),bx(-4.75,-36,4.5,.6,0,4.4),bx(4.75,-36,4.5,.6,0,4.4)],
+  doors:[{b:bx(0,-15,5,.6,0,4.4),on:'d1'},{b:bx(0,-36,5,.6,0,4.4),on:'rd'}],
+  crates:[{x:-3,z:-1,kind:'prism',dir:1},{x:-5,y:1.2,z:-20,kind:'prism',dir:1}],
+  lasers:[{x:-6.4,z:-6,dir:1},{x:-6.4,z:-18,dir:1},{x:-6.4,z:-55,dir:1}],
+  receivers:[{x:6.4,z:-6,on:'ra'},{x:3,z:-13,on:'rb'},{x:6.4,z:-18,on:'rc'},{x:0,z:-32,on:'rd'},{x:6.4,z:-55,on:'re'}],
+  plates:[{x:4,z:-63,y:3.6,on:'f'}],
+  gates:[{op:'not',in:['ra'],out:'nra',x:-5.6,z:-10.5,col:'#7fe0ff'},{op:'and',in:['nra','rb'],out:'d1',x:-5.6,z:-13,col:'#ffe066'},
+   {op:'not',in:['rc'],out:'nrc',x:5.6,z:-16.6,col:'#b7ff8f'},
+   {op:'not',in:['re'],out:'nre',x:5.6,z:-52,col:'#ffb0d8'},{op:'or',in:['nre','f'],out:'pp',x:5.6,z:-58.4,col:'#9fd6ff'}],
+  bridges:[{b:bx(0,-25,2,8,-.4,.4),on:'nrc'}],
+  movers:[{x0:2,z0:-40.4,x1:2,z1:-44.2,w:2.2,d:2.2,y:0,period:6},{x0:-3,z0:-47.4,x1:2,z1:-47.4,w:2.2,d:2.2,y:0,period:6}],
+  pads:[{x:-4,z:-57.6,on:'pp',vy:13.5}],
+  cps:[{z:-15.4,y:0,p:[0,0,-17]},{z:-29.4,y:0,p:[2,0,-31]},{z:-36.4,y:0,p:[2,0,-37.4]},{z:-50.4,y:0,p:[0,0,-52]},{z:-60.4,y:3.6,p:[0,3.6,-62]}],
+  goal:bx(0,-64.6,4,2.4,3.6,2)},
+ {name:'5 · Ajustes',dif:5,
   spawn:{nubi:[-1.5,0,.5],roca:[1.5,0,.5]},
-  ground:[bx(0,-12,14,28,-1,1),bx(4,-8.6,4,3.2,-1,4.4),bx(0,-31,14,10,-1,4.6),bx(-4.5,-33,2.4,2.4,-1,7.6),bx(0,-45,14,18,-1,4.6)],
+  ground:[bx(0,-12,14,28,-1,1),bx(4,-8.6,4,3.2,-1,4.4),bx(0,-31,14,10,-1,4.6),bx(-4.5,-33,2.4,2.4,-1,7.6),bx(0,-45,14,18,-1,4.6),
+   bx(-2,-57,1.4,1.4,-1,5.6),bx(1.2,-59.6,1.2,1.2,-1,6.6),bx(0,-64.2,6,3,-1,7.6)],
   walls:[bx(-4.25,-12,5.5,.6,0,4.4),bx(4.25,-12,5.5,.6,0,4.4),bx(-7.2,-12,.4,28,0,1),bx(7.2,-12,.4,28,0,1),bx(-7.2,-31,.4,10,3.6,1),bx(7.2,-31,.4,10,3.6,1),
    bx(-4.25,-36,5.5,.6,3.6,4.4),bx(4.25,-36,5.5,.6,3.6,4.4),bx(-7.2,-45,.4,18,3.6,1),bx(7.2,-45,.4,18,3.6,1),bx(-4.25,-51,5.5,.6,3.6,4.4),bx(4.25,-51,5.5,.6,3.6,4.4)],
-  doors:[{b:bx(0,-12,3,.6,0,4.4),on:['s','b']},{b:bx(0,-36,3,.6,3.6,4.4),on:'t'},{b:bx(0,-51,3,.6,3.6,4.4),on:'r'}],
-  plates:[{x:4,z:-9,y:3.4,on:'s'},{x:-4.5,z:-33,y:6.6,on:'t'}],
-  crates:[{x:-2,z:-4},{x:-5,z:-20},{x:2,y:3.6,z:-39,kind:'prism',fixed:true,dg:'m1'},{x:2,y:3.6,z:-45,kind:'prism',fixed:true,dg:'m2'},{x:-4,y:3.6,z:-45,kind:'prism',fixed:true,dg:'m3'}],
+  doors:[{b:bx(0,-12,3,.6,0,4.4),on:'d1'},{b:bx(0,-36,3,.6,3.6,4.4),on:'d2'},{b:bx(0,-51,3,.6,3.6,4.4),on:'r'}],
+  plates:[{x:4,z:-9,y:3.4,on:'s'},{x:0,z:-34.4,y:3.6,on:'w'}],
+  buttons:[{x:-4.5,z:-33,y:6.6,on:'tb',time:4}],
+  gates:[{op:'not',in:['b'],out:'nb',x:-2.8,z:-11},{op:'and',in:['s','nb'],out:'d1',x:2.6,z:-11},
+   {op:'not',in:['w'],out:'nw',x:-5.6,z:-35,y:3.6},{op:'and',in:['tb','nw'],out:'d2',x:5.6,z:-35,y:3.6}],
+  crates:[{x:-2,z:-4},{x:2,y:3.6,z:-39,kind:'prism',fixed:true,dg:'m1'},{x:2,y:3.6,z:-45,kind:'prism',fixed:true,dg:'m2'},{x:-4,y:3.6,z:-45,kind:'prism',fixed:true,dg:'m3'}],
   lasers:[{x:-6.4,z:-5.6,y:2,dir:1},{x:-6.4,z:-39,y:3.6,dir:1}],
   receivers:[{x:6.4,z:-5.6,y:2,on:'b'},{x:-4,z:-50.3,y:3.6,on:'r'}],
   dials:[{x:-5,z:-7,g:'h',col:'#5aa9ff'},{x:4,z:-28.5,y:3.6,g:'f',col:'#ff9a3c'},
    {x:6,z:-40.5,y:3.6,g:'m1',max:4,start:1,col:'#ff5f97'},{x:6,z:-43,y:3.6,g:'m2',max:4,start:1,col:'#2fe0bf'},{x:6,z:-47.5,y:3.6,g:'m3',max:4,start:1,col:'#ffcf3f'}],
   lifts:[{x:4,z:-5.6,w:2.4,d:2.4,y0:0,y1:4.05,dial:'h',step:.45},{x:4.5,z:-24.6,w:2.6,d:2.6,y0:0,y1:3.6,need:2}],
   pads:[{x:-4.5,z:-30.4,y:3.6,dial:'f',vmin:7,vstep:1.1}],
-  cps:[{z:-12.4,y:0,p:[0,0,-14]},{z:-26.2,y:3.6,p:[-1,3.6,-27]},{z:-36.4,y:3.6,p:[0,3.6,-37.5]}],
-  goal:bx(0,-53,4,2,3.6,2)},
+  cps:[{z:-12.4,y:0,p:[0,0,-14]},{z:-26.2,y:3.6,p:[-1,3.6,-27]},{z:-36.4,y:3.6,p:[0,3.6,-37.5]},{z:-51.6,y:3.6,p:[0,3.6,-52.6]}],
+  goal:bx(0,-64.6,4,2.4,6.6,2)},
  {name:'6 · Palabras',
   spawn:{nubi:[-1.5,0,.5],roca:[1.5,0,.5]},
   ground:[bx(0,-11.5,14,27,-1,1),bx(5.5,-6,3,3,-1,3.4),bx(-5,-11,2.4,2.4,-1,4.5),bx(0,-36,14,10,-1,1),bx(0,-49,14,16,-1,1),bx(0,-67,14,20,-1,1)],
@@ -1723,6 +1742,17 @@ function drawBtn(b){const x=b.cv.getContext('2d');x.clearRect(0,0,128,128);const
 
 /* compila los materiales del mundo antes de jugar, para que no se trabe al verlos por primera vez */
 function warmUp(){try{cam.layers.enableAll();R.compile(scene,cam)}catch{}}
+/* objetos que se cargan: no todo es una caja (la física sigue siendo la misma) */
+const barrelT=ctex(128,(x,s)=>{x.fillStyle='#2a1a10';x.fillRect(0,0,s,s);for(let i=0;i<8;i++){x.fillStyle=['#b97a42','#a86c38','#c4874d','#ad7140'][i%4];x.fillRect(i*16+1,0,14,s);x.fillStyle='rgba(0,0,0,.12)';x.fillRect(i*16+11,0,3,s)}x.fillStyle='#4a4f62';x.fillRect(0,18,s,10);x.fillRect(0,s-28,s,10);x.fillStyle='rgba(255,255,255,.25)';x.fillRect(0,18,s,2);x.fillRect(0,s-28,s,2)});
+const stoneT=ctex(128,(x,s)=>{x.fillStyle='#8a8fa6';x.fillRect(0,0,s,s);for(let i=0;i<900;i++){x.fillStyle=['#7a7f96','#979cb3','#6d7289','#a3a8bd'][i%4];const r=Math.random()*5+1;x.fillRect(Math.random()*s,Math.random()*s,r,r)}x.strokeStyle='rgba(30,30,45,.45)';x.lineWidth=2;for(let k=0;k<5;k++){x.beginPath();let cx=Math.random()*s,cy=Math.random()*s;x.moveTo(cx,cy);for(let j=0;j<4;j++){cx+=Math.random()*24-12;cy+=Math.random()*24-12;x.lineTo(cx,cy)}x.stroke()}});
+const potT=ctex(128,(x,s)=>{x.fillStyle='#d9824a';x.fillRect(0,0,s,s);x.fillStyle='#b8622f';for(let i=0;i<4;i++)x.fillRect(0,20+i*26,s,6);x.fillStyle='#f3e2c0';for(let i=0;i<10;i++){x.beginPath();x.arc(i*13+6,46,4,0,7);x.fill()}});
+function looksMesh(look){let m;
+ if(look==='barrel'){m=new T.Mesh(new T.CylinderGeometry(CS*.46,CS*.42,CS,16),M('#ffffff',{map:barrelT}));const b1=new T.Mesh(new T.TorusGeometry(CS*.47,.035,6,18),M('#4a4f62'));b1.rotation.x=Math.PI/2;b1.position.y=CS*.3;m.add(b1);const b2=b1.clone();b2.position.y=-CS*.3;m.add(b2);return outline(m,.04)}
+ if(look==='stone'){const geo=new T.DodecahedronGeometry(CS*.58,0);m=new T.Mesh(geo,M('#ffffff',{map:stoneT}));m.scale.set(1,.86,1);m.rotation.y=.4;return outline(m,.04)}
+ if(look==='pot'){const pts=[[.05,-.5],[.36,-.48],[.47,-.25],[.5,0],[.44,.22],[.28,.36],[.24,.46],[.32,.5]].map(([r,h])=>new T.Vector2(r*CS,h*CS));m=new T.Mesh(new T.LatheGeometry(pts,16),M('#ffffff',{map:potT,side:T.DoubleSide}));return outline(m,.03)}
+ /* prisma de cristal: base triangular, se ve el color del rayo */
+ m=new T.Mesh(new T.CylinderGeometry(CS*.62,CS*.62,CS*.9,3),M('#9fe9ff',{emissive:C('#2fa8c9'),emissiveIntensity:.35,transparent:true,opacity:.82}));m.rotation.y=Math.PI/6;
+ const cap=new T.Mesh(new T.CylinderGeometry(CS*.66,CS*.66,.08,3),M('#2f3a66'));cap.position.y=-CS*.45;m.add(cap);const cap2=cap.clone();cap2.position.y=CS*.45;m.add(cap2);return outline(m,.035)}
 function buildLevel(i){lvlStart=performance.now();
  disposeWorld();scene.remove(world);world=new T.Group();scene.add(world);
  const L=LEVELS[i];
@@ -1787,7 +1817,8 @@ function buildLevel(i){lvlStart=performance.now();
    [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,c])=>{const post=outline(new T.Mesh(new T.BoxGeometry(.22,2.15,.22),rimM),.03);post.position.set(p.x+a*1.02,y+1.07,p.z+c*1.02);world.add(post)})}
   const r=.6;level.buttons.push({...p,y,cap,mt,cv,tx,sp,hand,timer:0,shown:-1,zone:{min:[p.x-r,y-.1,p.z-r],max:[p.x+r,y+.8,p.z+r]}})});
  level.buttons.forEach(drawBtn);
- L.crates.forEach(c=>{const y=c.y||0,kind=c.kind||'box';const g=new T.Group();const m=outline(new T.Mesh(new T.BoxGeometry(CS,CS,CS),cubeMats(c)),.05);m.castShadow=m.receiveShadow=true;g.add(m);
+ L.crates.forEach(c=>{const y=c.y||0,kind=c.kind||'box';const g=new T.Group();const look=kind==='prism'?'prism':kind==='box'?(c.look||['crate','barrel','stone','pot','crate'][level.i%5]):'cube';
+  const m=look==='crate'||look==='cube'?outline(new T.Mesh(new T.BoxGeometry(CS,CS,CS),cubeMats(c)),.05):looksMesh(look);m.castShadow=m.receiveShadow=true;g.add(m);
   if(c.fixed){const bs=outline(new T.Mesh(new T.CylinderGeometry(.62,.7,.12,16),M('#3a3550')),.03);bs.position.y=-CS/2+.02;g.add(bs)}
   if(kind==='prism'){const ar=outline(new T.Mesh(new T.ConeGeometry(.16,.4,10),M('#2fa8c9')),.03);ar.rotation.x=Math.PI/2;ar.position.set(0,CS/2+.12,.18);g.add(ar)}
   world.add(g);const shd=new T.Mesh(shGeo,shadowM);shd.renderOrder=1;world.add(shd);
@@ -2899,8 +2930,6 @@ function mergeStatic(){if(!level||!world)return 0;
 
 
 /* ---------- compuertas lógicas: Y, O, NO y SOLO UNO, que se pueden encadenar ---------- */
-const GATE_TXT={and:'Y',or:'O',not:'NO',xor:'SOLO 1'};
-const GATE_INFO={and:'todas',or:'alguna',not:'ninguna',xor:'solo una'};
 function buildGates(L){level.gates=[];(L.gates||[]).forEach(d=>{const y=d.y||0,ins=[].concat(d.in),oc=LINK[d.out]||'#ffffff';
  const tx=ctex(256,(x,s)=>{x.fillStyle='#2b2346';x.fillRect(0,0,s,s);x.strokeStyle=oc;x.lineWidth=16;x.strokeRect(10,10,s-20,s-20);
   x.fillStyle='#fffaf0';x.textAlign='center';x.textBaseline='middle';const t=GATE_TXT[d.op]||'?';x.font='700 '+(t.length>2?64:110)+'px Fredoka, sans-serif';x.fillText(t,s/2,s/2-18);
