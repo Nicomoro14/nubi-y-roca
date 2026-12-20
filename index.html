@@ -131,6 +131,7 @@ kbd{display:inline-grid;place-items:center;min-width:32px;height:32px;padding:0 
 .credits{margin-top:22px;font-size:13px;opacity:.75;max-width:80ch}
 </style>
 <section id="menu" class="on">
+ <div class="mbg" aria-hidden="true"></div><div class="mfx" id="mfx" aria-hidden="true"></div>
  <div class="mw">
   <div class="tabs" role="tablist" hidden>
    <button class="tab" role="tab" id="tab-play" aria-selected="true" aria-controls="pn-play">Inicio</button>
@@ -155,6 +156,7 @@ kbd{display:inline-grid;place-items:center;min-width:32px;height:32px;padding:0 
      <p class="keyhint"><kbd>↑</kbd><kbd>↓</kbd> elegir · <kbd>Enter</kbd> entrar · <kbd>Esc</kbd> volver</p>
      <p id="menuerr" role="alert"></p>
     </div>
+    <div class="mstage" id="mstage" aria-hidden="true"></div>
     <div class="hright">
      <p class="team">El equipo</p>
      <div class="summary">
@@ -162,6 +164,7 @@ kbd{display:inline-grid;place-items:center;min-width:32px;height:32px;padding:0 
       <button class="sumc" id="sum2"><span id="sum2c"></span><span><small class="p2c" id="sumn2">Jugador 2</small><b id="sum2n"></b><em>Cambiar personaje</em></span></button>
       <button class="sumc" id="sum3"><span class="lvnumbig" id="sum3k">1</span><span><small>Empiezan en</small><b id="sum3n"></b><em id="sum3e">Elegir otro mundo</em></span></button>
      </div>
+     <div class="mstats" id="mstats"></div>
     </div>
    </div>
   </div>
@@ -373,6 +376,50 @@ body.photo #photobar{display:flex}body.photo .hud,body.photo .xh,body.photo #tou
 #covimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #covhint{position:absolute;left:0;right:0;bottom:4.5%;margin:0;text-align:center;font:700 clamp(16px,2.4vw,24px) Fredoka,Nunito,sans-serif;color:#fffaf0;text-shadow:0 3px 0 #2b2346,0 0 12px rgb(43 35 70/.8);animation:covblink 1.8s ease-in-out infinite;pointer-events:none}
 @keyframes covblink{50%{opacity:.35}}
+
+/* ---------- menú principal renovado ---------- */
+#menu,#menu.deep{background:none!important}
+#menu .mbg{position:fixed;inset:0;z-index:0;background:#141a46 url(portada.jpg) center 30%/cover;filter:blur(7px) saturate(1.15) brightness(.5);transform:scale(1.08);animation:mbgz 28s ease-in-out infinite alternate}
+#menu.deep .mbg{filter:blur(14px) saturate(1.1) brightness(.32)}
+@keyframes mbgz{to{transform:scale(1.16) translate(-1.5%,-1%)}}
+#menu::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 30% 40%,rgb(20 14 46/.15),rgb(12 8 30/.78) 75%),linear-gradient(90deg,rgb(14 10 34/.72),rgb(14 10 34/.2) 60%,rgb(14 10 34/.55))}
+#menu .mfx{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+#menu .mfx i{position:absolute;width:6px;height:6px;border-radius:50%;background:#fff6b0;box-shadow:0 0 10px 3px rgb(255 230 120/.75);opacity:0;animation:ffly var(--d) ease-in-out var(--dl) infinite}
+@keyframes ffly{0%{opacity:0;transform:translate(0,0)}20%{opacity:.9}50%{transform:translate(var(--x),var(--y))}80%{opacity:.8}100%{opacity:0;transform:translate(calc(var(--x)*1.6),calc(var(--y)*.4))}}
+#menu .mw{position:relative;z-index:1;max-width:1180px;padding:28px 28px 40px}
+#menu .home{grid-template-columns:minmax(0,520px) minmax(0,380px);justify-content:space-between;align-items:center;min-height:calc(100vh - 80px);gap:40px}
+#menu .logo{font:700 clamp(54px,7.5vw,96px)/.9 Fredoka,Nunito,sans-serif!important;color:#fffaf0;margin:24px 0 0;letter-spacing:0;-webkit-text-stroke:3px #15121c;paint-order:stroke fill;text-shadow:0 7px 0 #15121c,0 14px 26px rgb(0 0 0/.45);transform:rotate(-3deg);transform-origin:left bottom;animation:logoB 5s ease-in-out infinite}
+#menu .logo span{color:#ffcf3f;display:inline-block;animation:amp 2.6s ease-in-out infinite}
+@keyframes logoB{50%{transform:rotate(-2deg) translateY(-4px)}}@keyframes amp{50%{transform:rotate(12deg) scale(1.08)}}
+#menu .sub{display:inline-block;margin:22px 0 0;font:600 15px/1.35 Nunito,sans-serif;background:rgb(255 250 240/.12);border:1.5px solid rgb(255 250 240/.25);padding:8px 14px;border-radius:14px;max-width:44ch;backdrop-filter:blur(4px)}
+#menu .mm{gap:12px;margin:26px 0 16px;max-width:420px}
+#menu .mmb{position:relative;min-height:56px;font:700 21px/1 Fredoka,sans-serif;border:3.5px solid #15121c;border-radius:18px;box-shadow:0 5px 0 #15121c;background:#fffaf0;transition:transform .12s,box-shadow .12s,background .12s}
+#menu .mmb i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#efe6ff;border:2.5px solid #15121c;font-size:15px;opacity:1}
+#menu .mmb:hover,#menu .mmb:focus-visible{transform:translateY(-3px) rotate(-.6deg);box-shadow:0 8px 0 #15121c;background:#fff3c4;outline:none}
+#menu .mmb:active{transform:translateY(3px);box-shadow:0 2px 0 #15121c}
+#menu .mmb.pri{min-height:72px;font-size:27px;background:linear-gradient(180deg,#ffe27a,#ffc93a)}
+#menu .mmb.pri i{background:#fffaf0}
+#menu .mmb.pri:hover{background:linear-gradient(180deg,#fff0a8,#ffd45a)}
+#menu .mmb.pri::after{content:'';position:absolute;inset:-6px;border-radius:22px;border:3px solid rgb(255 207 63/.55);animation:pulseB 2s ease-out infinite;pointer-events:none}
+@keyframes pulseB{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.06)}}
+#menu .team{font:700 13px/1 Fredoka,sans-serif;letter-spacing:.14em;color:#ffcf3f;opacity:1;margin:0 0 10px}
+#menu .hright{width:100%;justify-self:end;background:rgb(255 250 240/.08);border:2px solid rgb(255 250 240/.18);border-radius:24px;padding:18px;backdrop-filter:blur(6px)}
+#menu .sumc{min-height:74px;border:3px solid #15121c;border-radius:16px;box-shadow:0 4px 0 #15121c;background:#fffaf0;transition:transform .12s}
+#menu .sumc:hover{transform:translateY(-2px) rotate(.4deg)}
+#menu .sumc canvas,#menu .sumc img{border-radius:12px;border:2.5px solid #15121c}
+.mstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.mstats div{background:rgb(21 18 28/.55);border:1.5px solid rgb(255 250 240/.2);border-radius:14px;padding:8px 6px;text-align:center;color:#fffaf0}
+.mstats b{display:block;font:700 20px/1.1 Fredoka,sans-serif}.mstats small{font-size:11px;opacity:.8;font-weight:700;letter-spacing:.04em}
+.mstats .st b{color:#ffcf3f}
+#menu .onlpill{background:rgb(21 18 28/.55);border:1.5px solid rgb(255 250 240/.2)}
+#menu .keyhint{opacity:.7}
+#menu .home{grid-template-columns:minmax(0,440px) minmax(0,1fr) minmax(0,360px)}
+.mstage{position:relative;height:340px;align-self:center}.mstage .pc{position:absolute;top:50%;left:50%;width:150px;border:4px solid #15121c;border-radius:20px;background:#fffaf0;box-shadow:0 8px 0 #15121c,0 18px 30px rgb(0 0 0/.4);overflow:hidden;animation:pcB 4s ease-in-out infinite}
+.mstage .pc canvas{display:block;width:100%;height:auto}.mstage .pc b{display:block;text-align:center;font:700 14px Fredoka,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:4px 0 6px;color:#15121c;border-top:3px solid #15121c}
+.mstage .pc.a{transform:translate(-100%,-50%) rotate(-7deg)}.mstage .pc.b{transform:translate(0%,-42%) rotate(6deg);z-index:1;animation-delay:-2s}.mstage .pc.a b{background:#cfe6ff}.mstage .pc.b b{background:#ffd9b8}
+@keyframes pcB{50%{margin-top:-10px}}
+@media(max-width:1100px){.mstage{display:none}#menu .home{grid-template-columns:minmax(0,520px) minmax(0,380px)}}
+@media(max-width:860px){#menu .home{grid-template-columns:1fr;gap:22px;align-items:start;min-height:0}#menu .hright{justify-self:stretch}#menu .logo{font-size:52px!important}}
 </style>
 <div id="names" role="dialog" aria-modal="true" aria-labelledby="namest"><div class="box"><h2 id="namest">¿Cómo te llamas?</h2><p id="namesp">Tu nombre aparecerá sobre tu personaje.</p><label class="nmf" id="namelbl">Tu nombre<input id="name1" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Escribe tu nombre"></label><div class="nmrow"><button id="namesok">Continuar</button><button id="namesskip" class="ghost">Saltar</button></div></div></div>
 <div id="cover" role="button" tabindex="0" aria-label="Pantalla de inicio. Pulsa una tecla para iniciar"><div id="covbg"></div><img id="covimg" src="portada.jpg" alt="Un ratón y un topo saltando en una pradera de noche"><p id="covhint">Pulsa una tecla para iniciar</p></div>
@@ -2147,7 +2194,7 @@ function namesOpen(who='me',then=null){NMP.who=who;NMP.then=then;const me=who===
  $('namelbl').firstChild.textContent=me?'Tu nombre':'Nombre del Jugador 2';$('namelbl').className='nmf '+(me?'p1c':'p2c');
  $('name1').value=me?NAMES.me:NAMES.p2;NMP.el.classList.add('on');NMP.on=true;setTimeout(()=>{$('name1').focus();$('name1').select()},60)}
 function namesClose(save){if(!NMP.on)return;if(save){NAMES[NMP.who]=cleanName($('name1').value);saveNames()}
- NMP.el.classList.remove('on');NMP.on=false;showNames();
+ NMP.el.classList.remove('on');NMP.on=false;showNames();try{updStage()}catch{}
  for(const k in players){const p=players[k];const pos=p.pos;scene.remove(p.mesh);const np=mkPlayer(p.ch,p.sk);Object.assign(p,{mesh:np.mesh,nm:np.nm});p.pos=pos}
  if(playing)drawCtrls();const f=NMP.then;NMP.then=null;if(f)f();else setTimeout(()=>{const b=$('local');b&&b.focus()},60)}
 $('namesok').onclick=()=>namesClose(true);$('namesskip').onclick=()=>namesClose(false);$('editnames').onclick=()=>namesOpen('me');
@@ -2374,7 +2421,8 @@ function setFor(r){forRole=r;S.ch=r;try{renderHats()}catch{}$('for1').setAttribu
 $('for1').onclick=()=>setFor('nubi');$('for2').onclick=()=>setFor('roca');
 $('chars').innerHTML=SKINS.map(s=>'<button class="ch" data-id="'+s.id+'"><span class="tags"></span><span class="pt"></span><b>'+s.name+'</b><span class="ln">'+s.line+'</span></button>').join('');
 $('chars').querySelectorAll('.ch').forEach(b=>{const pt=b.querySelector('.pt'),hi=portraitHi(b.dataset.id),px=portrait(b.dataset.id);hi.className='hi';px.className='px';px.title='Así se ve en el juego';pt.appendChild(hi);pt.appendChild(px);b.onclick=()=>pick(b.dataset.id)});
-function markChars(){$('chars').querySelectorAll('.ch').forEach(b=>{const id=b.dataset.id,a=S.skins.nubi===id,c=S.skins.roca===id;b.classList.toggle('p1',a);b.classList.toggle('p2',c);
+function updStage(){const el=$('mstage');if(!el)return;el.innerHTML='';[['nubi','a'],['roca','b']].forEach(([r,c])=>{const d=document.createElement('div');d.className='pc '+c;try{d.appendChild(portraitHi(S.skins[r]))}catch{}const b=document.createElement('b');b.textContent=(r==='nubi'?(NAMES.me||'Jugador 1'):(NAMES.p2||'Jugador 2'))+' · '+SKIN[S.skins[r]].name;d.appendChild(b);el.appendChild(d)})}
+function markChars(){try{updStage()}catch{}$('chars').querySelectorAll('.ch').forEach(b=>{const id=b.dataset.id,a=S.skins.nubi===id,c=S.skins.roca===id;b.classList.toggle('p1',a);b.classList.toggle('p2',c);
   b.setAttribute('aria-pressed',(forRole==='nubi'?a:c));b.querySelector('.tags').innerHTML=(a?'<span class="tg t1">J1</span>':'')+(c?'<span class="tg t2">J2</span>':'')});
  ['nubi','roca'].forEach((r,k)=>{const el=$('sum'+(k+1)+'c');el.textContent='';el.appendChild(portraitHi(S.skins[r]));$('sum'+(k+1)+'n').textContent=SKIN[S.skins[r]].name})}
 function pick(id){if(!SKIN[id])return;S.skins[forRole]=id;markChars()}
@@ -2384,7 +2432,7 @@ function renderLevels(){$('lvgrid').innerHTML=LEVELS.map((L,i)=>'<button class="
   '<span class="stars">'+starStr(starsOf(i))+'</span><span class="mt2">Tiempo meta '+fmt(parOf(i))+' · Coleccionables '+(prog.items[i]||[]).length+'/'+((prog.cnt||{})[i]??'?')+((prog.worm||{})[i]?' · ✓ Lumbri':'')+'</span>'+
   (prog.done[i]?'<span class="st">Mejores tiempos: '+(prog.times[i]&&prog.times[i].length?prog.times[i].slice(0,3).map(r=>fmt(r.t)+' '+esc(r.w)).join(' · '):fmt(prog.best[i]))+'</span>':'<span class="st new">Sin completar</span>')+'</button>').join('');
  $('lvgrid').querySelectorAll('.lv').forEach(b=>b.onclick=()=>{S.start=+b.dataset.i;renderLevels();setTab('play')});
- $('sum3k').textContent=S.start+1;$('sum3n').textContent=LEVELS[S.start].name.replace(/^\d+ · /,'');{const cp=cpLoad();$('sum3e').textContent=cp&&cp.lv===S.start?'Continúas desde tu punto de control':'Elegir otro mundo'}}
+ try{updMenuStats()}catch{}$('sum3k').textContent=S.start+1;$('sum3n').textContent=LEVELS[S.start].name.replace(/^\d+ · /,'');{const cp=cpLoad();$('sum3e').textContent=cp&&cp.lv===S.start?'Continúas desde tu punto de control':'Elegir otro mundo'}}
 setFor('nubi');renderLevels();
 /* fondo del menú: una sala iluminada al azar */
 try{if(!level){S.lv=Math.floor(Math.random()*LEVELS.length);buildLevel(S.lv)}}catch(e){console.warn(e)}
@@ -2767,6 +2815,14 @@ function stepCables(on){if(!level||!level.cables)return;level.cables.forEach(cb=
 
 /* ---------- transición de círculo al cambiar de mundo ---------- */
 function iris(){const el=$('iris');if(!el)return;el.classList.remove('go');void el.offsetWidth;el.classList.add('go');clearTimeout(iris.t);iris.t=setTimeout(()=>el.classList.remove('go'),900)}
+
+
+/* ---------- menú: luciérnagas, estadísticas y sonido al pasar por los botones ---------- */
+(function(){const fx=$('mfx');if(fx){for(let k=0;k<18;k++){const i=document.createElement('i');i.style.left=(Math.random()*100)+'%';i.style.top=(30+Math.random()*70)+'%';
+ i.style.setProperty('--d',(7+Math.random()*7)+'s');i.style.setProperty('--dl',(-Math.random()*10)+'s');i.style.setProperty('--x',(Math.random()*120-60)+'px');i.style.setProperty('--y',(-40-Math.random()*90)+'px');fx.appendChild(i)}}
+ document.querySelectorAll('#menu .mmb,#menu .sumc').forEach(b=>b.addEventListener('mouseenter',()=>{VOLX=1.4;tone(880,.05,'triangle',.03);VOLX=1}))})();
+function updMenuStats(){const el=$('mstats');if(!el)return;let t;try{t=totals()}catch{return}
+ el.innerHTML='<div class="st"><b>★ '+t.st+'/'+LEVELS.length*3+'</b><small>ESTRELLAS</small></div><div><b>'+t.dn+'/'+LEVELS.length+'</b><small>MUNDOS</small></div><div><b>🧀'+t.ch+' 🪱'+t.wo+'</b><small>COLECCIONABLES</small></div>'}
 
 /* ---------- animaciones con teclas: 1 a N según el personaje ---------- */
 const ANIMS={mole:[['greet','Saludar'],['scr','Rascarse'],['fall','Perder el equilibrio'],['bored','Aburrirse'],['sleep','Dormir']],
