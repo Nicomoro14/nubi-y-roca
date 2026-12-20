@@ -333,7 +333,7 @@ body.loc #xh1{left:25%}body.loc #xh2{left:75%}
 #pzctls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:10px 0 14px;text-align:left}
 .kcard{border:3px solid var(--ink);border-radius:16px;padding:10px 12px;background:#fff;border-left-width:10px}.kcard.c1{border-left-color:#3d8fe0}.kcard.c2{border-left-color:#e07a35}
 .kcard b{display:block;font-size:17px;margin-bottom:6px}.kr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;border-top:1px dashed rgb(21 18 28/.18);font-weight:700;font-size:15px}
-.kk{display:flex;gap:3px;flex-wrap:wrap}.kn{grid-column:1/-1;margin:0;text-align:center;font-weight:700;opacity:.7}
+.kk{display:flex;gap:3px;flex-wrap:wrap}.kr.anim{color:#6b5aa6}.kn{grid-column:1/-1;margin:0;text-align:center;font-weight:700;opacity:.7}
 #cover{position:fixed;inset:0;z-index:30;background:#141a46;cursor:pointer;transition:opacity .7s;outline:none}
 #cover.off{opacity:0;pointer-events:none}
 #covbg{position:absolute;inset:-40px;background:#141a46 url(portada.jpg) center/cover;filter:blur(26px) brightness(.5)}
@@ -712,6 +712,41 @@ const VOICES={
   land:()=>grunt(150,.2,.62,0,.22,620),                                                     /* "¡umf!" */
   ay:()=>{grunt(195,.11,.8,0,.2,820);grunt(160,.28,.58,.11,.2,660)},                        /* "¡agh!" */
   yay:()=>[0,1,2].forEach(k=>grunt(140,.11,1.08,k*.15,.18,700))}};                          /* "jeh, jeh, jeh" */
+
+/* ruido filtrado: rascar, masticar, olfatear, ronquidos */
+let NBUF=null;
+function nz(dur,freq,vol=.05,dl=0,q=1.2,sl=1){if(!snd||!AC||AC.state!=='running')return;
+ if(!NBUF){NBUF=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NBUF.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+ const t=AC.currentTime+dl,s=AC.createBufferSource(),bp=AC.createBiquadFilter(),gn=AC.createGain();s.buffer=NBUF;s.loop=true;
+ bp.type='bandpass';bp.frequency.setValueAtTime(freq,t);if(sl!==1)bp.frequency.exponentialRampToValueAtTime(freq*sl,t+dur);bp.Q.value=q;
+ gn.gain.setValueAtTime(.0001,t);gn.gain.exponentialRampToValueAtTime(vol,t+Math.min(.02,dur*.3));gn.gain.exponentialRampToValueAtTime(.0008,t+dur);
+ s.connect(bp);bp.connect(gn);gn.connect(AC.destination);s.start(t,Math.random()*.5);s.stop(t+dur+.05)}
+/* sonidos de las animaciones: suenan al cambiar de cuadro */
+const ANIMSFX={
+ chillon:{ /* Terrón */
+  8:(p,pr)=>{nz(.07,2600,.06,0,1.5);if(pr!==9)squeak(700,.3,.78,.02,.06,1900,18)},        /* rasca: "ahhh" */
+  10:()=>nz(.75,230,.08,0,.8,1.5),                                                          /* ronquido */
+  11:()=>{tone(1500,.35,'sine',.025,.6);nz(.4,900,.02,0,2,.6)},                              /* silbido del globo */
+  6:(p,pr,air)=>{if(!air)voice(p,'ay')},                                                     /* se tambalea */
+  13:()=>{tone(85,.24,'sine',.28,.5);nz(.16,420,.08,0,.9)},                                  /* cae sentado: ¡pum! */
+  14:(p,pr)=>{tone(190,.05,'square',.03);nz(.03,1800,.03);if(pr!==15)squeak(620,.55,.68,0,.05,1500,10)}, /* golpecito y suspiro */
+  16:(p,pr)=>{if(pr!==17){squeak(820,.12,1.3,0,.13,2400,30);squeak(1050,.22,.75,.12,.13,2500,30)}} /* "¡ho-la!" */
+ },
+ rudo:{ /* Miga */
+  8:()=>nz(.05,3400,.045,0,2),                                                               /* rasca la oreja */
+  10:(p,pr)=>{if(pr<10||pr>12){tone(900,.1,'sine',.06,2.2);tone(1800,.14,'triangle',.03,1,.06)}}, /* aparece el queso */
+  11:(p,pr)=>{if(pr===10)grunt(150,.32,.9,0,.11,500)},                                       /* "mmm" */
+  12:()=>{nz(.06,1800,.07,0,.9);nz(.04,2600,.05,.05)},                                       /* mastica */
+  13:()=>nz(.06,4500,.035,0,1.5,.7),                                                         /* bigotes */
+  15:()=>{nz(.06,2200,.05,0,1.2,1.3);nz(.05,2400,.045,.09,1.2,1.3)},                         /* olfatea */
+  17:(p,pr)=>{tone(170,.05,'square',.03);nz(.03,1600,.03);if(pr!==18)grunt(140,.5,.75,0,.11,480)}, /* golpecito y resoplido */
+  19:(p,pr)=>{if(pr!==19){grunt(190,.12,1.2,0,.2,800);grunt(170,.24,.8,.13,.2,700);nz(.12,1200,.03,0,1,2)}} /* "¡a la orden!" */
+ }};
+function animSfx(p,fr,air,isRemote){const pr=p.lastFr;p.lastFr=fr;if(pr===fr||pr===undefined)return;
+ if(isRemote){const me=players[active];if(!me||Math.hypot(me.pos[0]-p.pos[0],me.pos[2]-p.pos[2])>14)return}
+ const s=SKIN[p.sk],t=s&&ANIMSFX[s.voice],f=t&&t[fr];if(!f)return;
+ if(fr===6&&(air||p.vel&&p.vel[1]>.5))return;
+ try{f(p,pr,air)}catch{}}
 function voice(p,k){try{const s=p&&SKIN[p.sk],v=s&&VOICES[s.voice];if(v&&v[k])v[k]()}catch{}}
 addEventListener('pointerdown',audioUnlock,true);addEventListener('keydown',audioUnlock,true);
 
@@ -1781,8 +1816,8 @@ function syncRemote(dt){
  if(!pr){if(remote){scene.remove(remote.mesh);remote=null;refreshTexts()}return null}
  const q=pr.presence;
  const qn=cleanName(q.nm);
- if(!remote||remote.ch!==q.ch||remote.nm!==qn||remote.sk!==(skinOk(q.sk)?q.sk:S.skins[q.ch])){if(remote)scene.remove(remote.mesh);remote=mkPlayer(q.ch,q.sk,qn);refreshTexts();remote.pos=[+q.x||0,+q.y||0,+q.z||0];remote.grN=q.gr|0;remSeen={sn:q.sn|0,gp:q.gp|0}}
- if((q.gr|0)!==(remote.grN|0)){remote.grN=q.gr|0;remote.greetT=1.4}
+ if(!remote||remote.ch!==q.ch||remote.nm!==qn||remote.sk!==(skinOk(q.sk)?q.sk:S.skins[q.ch])){if(remote)scene.remove(remote.mesh);remote=mkPlayer(q.ch,q.sk,qn);refreshTexts();remote.pos=[+q.x||0,+q.y||0,+q.z||0];remote.anN=q.an|0;remSeen={sn:q.sn|0,gp:q.gp|0}}
+ if((q.an|0)!==(remote.anN|0)){remote.anN=q.an|0;if(q.ak&&animList(remote).includes(q.ak))startAnim(remote,q.ak,true)}
  remote.lv=q.lv|0;remote.tgt=[+q.x||0,+q.y||0,+q.z||0];remote.face=+q.r||0;remote.moving=!!q.m;
  const k=Math.min(1,dt*14);for(let i=0;i<3;i++)remote.pos[i]+=(remote.tgt[i]-remote.pos[i])*k;
  if(Math.hypot(remote.tgt[0]-remote.pos[0],remote.tgt[2]-remote.pos[2])>4)remote.pos=[...remote.tgt];
@@ -1818,24 +1853,24 @@ function animChar(p,dt,isRemote){const m=p.mesh,u=m.userData;m.position.set(p.po
  p.blinkT=(p.blinkT??rnd(1,4))-dt;if(p.blinkT<-.13)p.blinkT=rnd(2,5);
  p.idleT=mv||air?0:(p.idleT||0)+dt;
  const inGoal=level&&level.goal&&p.pos[0]>level.goal.min[0]&&p.pos[0]<level.goal.max[0]&&p.pos[2]>level.goal.min[2]&&p.pos[2]<level.goal.max[2]&&p.pos[1]>=level.goal.min[1]-.2;
- let fr,tilt=0;if(p.greetT>0)p.greetT-=dt;
+ let fr,tilt=0;const NFc=u.A&&u.A.NF||8,isMole=NFc===18,isMouse=NFc===20;
+ if((mv||air)&&p.anim)p.anim=null;
+ if(!isRemote&&!mv&&!air&&!p.anim&&p.idleT>4&&p.idleT<30){p.autoT=(p.autoT??rnd(12,20))-dt;if(p.autoT<=0){p.autoT=rnd(14,24);const L=animList(p).filter(k=>k!=='greet'&&k!=='sleep');if(L.length)startAnim(p,L[Math.floor(Math.random()*L.length)])}}
+ if(mv||air)p.autoT=rnd(10,16);
  if(air)fr=p.vel[1]>0?6:2;
  else if(mv)fr=[2,4,3,4][Math.floor(p.walk*.5)%4];
- else if(p.greetT>0){const NFc=u.A&&u.A.NF||8;p.idleT=0;fr=NFc===18?16+(Math.floor(time*6)%2):NFc===20?19:7}
+ else if(p.anim){const A=p.anim;A.t+=dt;const r=animAt(A.k,A.t,isMole);
+  if(!r){p.anim=null;fr=0}else{fr=r.fr;tilt=r.tilt||0;
+   if(r.fx&&A.fx!==r.fx&&level){A.fx=r.fx;
+    if(r.fx==='cheese')emit(p.pos[0],p.pos[1]+1,p.pos[2],'#ffd23f',8,1.2,1.2,.45);
+    else if(r.fx==='dust')emit(p.pos[0],p.pos[1]+.05,p.pos[2],'#d8d2c4',8,1.4,.6,.45,3,.35);
+    else if(r.fx==='puff')emit(p.pos[0],p.pos[1]+1.3,p.pos[2],'#e9e4f2',4,.4,.6,.6,0,.1);
+    else if(r.fx==='hi')emit(p.pos[0],p.pos[1]+1.6,p.pos[2],p.ch==='nubi'?'#5aa9ff':'#ff9a3c',6,.8,1.2,.6,0,.2)}}}
  else if(inGoal||finished)fr=7;
- else{/* quieto: cada 5 s hace algo, turnándose entre estirar los brazos y rascarse (Terrón el trasero, Miga la oreja) */
-  const g=p.idleT>4?(p.idleT-4)%5:9,n=p.idleT>4?Math.floor((p.idleT-4)/5):0,NFc=u.A&&u.A.NF||8,isMole=NFc===18,isMouse=NFc===20;
-  const ACTS=isMouse?['eat','scr','whisk','sniff','bored']:isMole?['scr','fall','bored']:[],act=ACTS.length?ACTS[n%ACTS.length]:'';
-  if(isMole&&p.idleT>30){fr=10+(Math.floor(time*.9)%2);p.zT=(p.zT||0)-dt;if(p.zT<=0){p.zT=1.1;spawnZ(p)}}
-  else if(act==='scr'&&g<1.8)fr=8+(Math.floor(g*7)%2);
-  else if(act==='eat'&&g<2.6){fr=g<.45?10:g<.8?11:11+(Math.floor((g-.8)*6)%2);if(!p.eatFx&&level){p.eatFx=1;emit(p.pos[0],p.pos[1]+1,p.pos[2],'#ffd23f',8,1.2,1.2,.45)}}
-  else if(act==='fall'&&g<1.9){if(g<.55){fr=6;tilt=Math.sin(g*22)*.22}else if(g<1.55){fr=13;if(!p.fallFx&&level){p.fallFx=1;emit(p.pos[0],p.pos[1]+.05,p.pos[2],'#d8d2c4',8,1.4,.6,.45,3,.35)}}else{fr=0;tilt=-(1.9-g)*.4}}
-  else if(act==='bored'&&g<2.2){fr=(isMole?14:17)+(Math.floor(g*5)%2);if(!p.boredFx&&level){p.boredFx=1;emit(p.pos[0],p.pos[1]+1.3,p.pos[2],'#e9e4f2',4,.4,.6,.6,0,.1)}}
-  else if(act==='whisk'&&g<1.6)fr=13+(Math.floor(g*7)%2);
-  else if(act==='sniff'&&g<1.4)fr=15+(Math.floor(g*8)%2);
-  else{fr=p.blinkT<0?5:Math.floor(time*2.2)%2;p.eatFx=p.fallFx=p.boredFx=0}}
- setFrame(u,view,fr);u.fr=fr;u.face=p.face;
- if(p.greetT>0&&!mv&&!air&&u.A&&u.A.NF===20)u.b.position.y=Math.max(0,Math.sin((1.4-p.greetT)*9))*.12*(p.greetT>.7?1:0);
+ else if(isMole&&p.idleT>30){fr=10+(Math.floor(time*.9)%2);p.zT=(p.zT||0)-dt;if(p.zT<=0){p.zT=1.1;spawnZ(p)}}
+ else fr=p.blinkT<0?5:Math.floor(time*2.2)%2;
+ setFrame(u,view,fr);u.fr=fr;u.face=p.face;if(level)animSfx(p,fr,air||(!isRemote&&!p.onGround),isRemote);
+ if(p.anim&&p.anim.k==='greet'&&isMouse&&!mv&&!air)u.b.position.y=p.anim.t<.7?Math.max(0,Math.sin(p.anim.t*9))*.12:0;
  else if((inGoal||finished)&&!mv&&!air)u.b.position.y=Math.abs(Math.sin(time*6+(p.ch==='roca'?1:0)))*.18;
  else if(false)u.b.position.y=Math.sin(((p.idleT-4)%5)/.55*Math.PI)*.12;
  else
@@ -1948,7 +1983,7 @@ function loop(t){requestAnimationFrame(loop);
  /* enviar */
  const me=players[active];
  if(room&&me&&(sendT-=dt)<=0){sendT=1/20;const m=Math.hypot(me.vel[0],me.vel[2])>.5;
-  const msg={nm:myName(),gr:me.grN|0,ch:active,x:+me.pos[0].toFixed(2),y:+me.pos[1].toFixed(2),z:+me.pos[2].toFixed(2),r:+me.face.toFixed(2),m,lv:S.lv,sn:powCount.sn,gp:powCount.gp,sk:me.sk};
+  const msg={nm:myName(),an:me.anN|0,ak:me.anK||'',ch:active,x:+me.pos[0].toFixed(2),y:+me.pos[1].toFixed(2),z:+me.pos[2].toFixed(2),r:+me.face.toFixed(2),m,lv:S.lv,sn:powCount.sn,gp:powCount.gp,sk:me.sk};
   if(cratesLocal()&&level.dials.length)msg.dl=level.dials.map(d=>d.v);
   if(cratesLocal()&&level.crates.length)msg.cr=level.crates.map(c=>[...c.pos.map(v=>+v.toFixed(2)),c.held==='nubi'?1:c.held==='roca'?2:0,c.dir|0]);
   if(itMsg)msg.it=itMsg;
@@ -2050,11 +2085,12 @@ const PL={nubi:'Jugador 1',roca:'Jugador 2'},PTAG={nubi:'J1',roca:'J2'};
 const tagOf=r=>nameFor(r)||PTAG[r];
 const kb=k=>'<kbd>'+k+'</kbd>';
 function drawCtrls(){const c=$('pzctls');
+ const animRows=(r,keys)=>{const pl=players[r],L=ANIMS[animKind(pl?pl.sk:S.skins[r])]||[];return L.map((a,i)=>'<div class="kr anim"><span class="kk">'+kb(keys[i])+'</span><span>'+a[1]+'</span></div>')};
  const row=(ks,t)=>'<div class="kr"><span class="kk">'+ks.map(kb).join('')+'</span><span>'+t+'</span></div>';
  const card=(cls,title,rows)=>'<div class="kcard '+cls+'"><b>'+title+'</b>'+rows.join('')+'</div>';
- const p1=card('c1',esc(tagOf('nubi'))+' · '+nm('nubi'),[row(['W','A','S','D'],'Andar'),row(['Ratón','Q','E'],'Mirar'),row(['Espacio'],'Saltar'),row(['F'],'Agarrar'),row(['G'],'Saludar'),row(['R'],'Reaparecer')]);
- const p2=card('c2',esc(tagOf('roca'))+' · '+nm('roca'),[row(['↑','↓'],'Andar'),row(['←','→'],'Girar'),row(['Enter'],'Saltar'),row(['Shift der.'],'Agarrar'),row(['Inicio'],'Saludar'),row(['Fin'],'Reaparecer')]);
- const on=card(active==='nubi'?'c1':'c2',esc(tagOf(active))+' · '+nm(active),[row(['W','A','S','D'],'Andar'),row(['Ratón','←','→'],'Mirar'),row(['Espacio'],'Saltar'),row(['F'],'Agarrar'),row(['G'],'Saludar'),row(['R'],'Reaparecer')]);
+ const p1=card('c1',esc(tagOf('nubi'))+' · '+nm('nubi'),[row(['W','A','S','D'],'Andar'),row(['Ratón','Q','E'],'Mirar'),row(['Espacio'],'Saltar'),row(['F'],'Agarrar'),row(['R'],'Reaparecer'),...animRows('nubi',['1','2','3','4','5','6'])]);
+ const p2=card('c2',esc(tagOf('roca'))+' · '+nm('roca'),[row(['↑','↓'],'Andar'),row(['←','→'],'Girar'),row(['Enter'],'Saltar'),row(['Shift der.'],'Agarrar'),row(['Fin'],'Reaparecer'),...animRows('roca',['7','8','9','0','-','='])]);
+ const on=card(active==='nubi'?'c1':'c2',esc(tagOf(active))+' · '+nm(active),[row(['W','A','S','D'],'Andar'),row(['Ratón','←','→'],'Mirar'),row(['Espacio'],'Saltar'),row(['F'],'Agarrar'),row(['R'],'Reaparecer'),...animRows(active,['1','2','3','4','5','6'])]);
  c.innerHTML=(S.mode==='local'?p1+p2:on)+'<p class="kn">'+kb('Esc')+' pausa</p>'}
 
 /* ---------- inicio ---------- */
@@ -2176,21 +2212,37 @@ $('copycode').onclick=()=>{navigator.clipboard?.writeText(S.code).then(()=>{$('c
 const hc=norm(location.hash);if(/^sala-/.test(hc))$('code').value=hc;
 
 /* ---------- controles: cada jugador con sus teclas ---------- */
-const MAPS={p1:{up:['KeyW'],down:['KeyS'],left:['KeyA'],right:['KeyD'],tl:['KeyQ'],tr:['KeyE'],jump:['Space'],pow:['KeyF'],re:['KeyR'],greet:['KeyG']},
- p2:{up:['ArrowUp'],down:['ArrowDown'],left:[],right:[],tl:['ArrowLeft','Comma','Numpad4','PageUp'],tr:['ArrowRight','Slash','Numpad6','PageDown'],jump:['Enter','NumpadEnter','Numpad0'],pow:['ShiftRight','Period','ControlRight','Numpad1'],re:['End','Delete'],greet:['Home','Numpad7']}};
+const MAPS={p1:{up:['KeyW'],down:['KeyS'],left:['KeyA'],right:['KeyD'],tl:['KeyQ'],tr:['KeyE'],jump:['Space'],pow:['KeyF'],re:['KeyR'],anim:['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6']},
+ p2:{up:['ArrowUp'],down:['ArrowDown'],left:[],right:[],tl:['ArrowLeft','Comma','Numpad4','PageUp'],tr:['ArrowRight','Slash','Numpad6','PageDown'],jump:['Enter','NumpadEnter','Numpad0'],pow:['ShiftRight','Period','ControlRight','Numpad1'],re:['End','Delete'],anim:['Digit7','Digit8','Digit9','Digit0','Minus','Equal']}};
 MAPS.all={};Object.keys(MAPS.p1).forEach(k=>MAPS.all[k]=[...MAPS.p1[k],...MAPS.p2[k],...(k==='pow'?['ShiftLeft']:[])]);
 const mapFor=r=>S.mode==='local'?(r==='nubi'?MAPS.p1:MAPS.p2):MAPS.all;
 const anyK=a=>a.some(k=>keys[k]);
 function input(r){const m=mapFor(r),touch=S.mode!=='local'||r==='nubi';let x=(anyK(m.right)?1:0)-(anyK(m.left)?1:0),z=(anyK(m.down)?1:0)-(anyK(m.up)?1:0);
  let th=false;for(const k of[1,2]){const pd=pads[k];if(padRole(k)===r){x+=pd.x;z+=pd.z;th=th||pd.h}}return{x,z,held:anyK(m.jump)||th}}
-function greet(p){if(!p||p.greetT>0)return;p.greetT=1.4;p.grN=(p.grN||0)+1;emit(p.pos[0],p.pos[1]+1.6,p.pos[2],p.ch==='nubi'?'#5aa9ff':'#ff9a3c',6,.8,1.2,.6,0,.2)}
-const GAMEKEYS=['Home','Numpad7','PageUp','PageDown','Comma','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter','Slash','Period','End','Delete','Tab'];
+
+/* ---------- animaciones con teclas: 1 a N según el personaje ---------- */
+const ANIMS={mole:[['greet','Saludar'],['scr','Rascarse'],['fall','Perder el equilibrio'],['bored','Aburrirse'],['sleep','Dormir']],
+ mouse:[['greet','Saludar'],['scr','Rascarse la oreja'],['eat','Comer queso'],['whisk','Limpiarse los bigotes'],['sniff','Olfatear'],['bored','Aburrirse']]};
+function animKind(sk){const s=SKIN[sk];return s&&s.custom==='mouse'?'mouse':s&&s.custom==='mole'?'mole':''}
+function animList(p){return(ANIMS[animKind(p.sk)]||[]).map(a=>a[0])}
+function animAt(k,g,mole){switch(k){
+ case 'greet':return g<1.4?{fr:mole?16+(Math.floor(g*6)%2):19,fx:'hi'}:null;
+ case 'scr':return g<1.8?{fr:8+(Math.floor(g*7)%2)}:null;
+ case 'fall':if(g<.55)return{fr:6,tilt:Math.sin(g*22)*.22};if(g<1.55)return{fr:13,fx:'dust'};if(g<1.9)return{fr:0,tilt:-(1.9-g)*.4};return null;
+ case 'bored':return g<2.2?{fr:(mole?14:17)+(Math.floor(g*5)%2),fx:'puff'}:null;
+ case 'eat':return g<2.6?{fr:g<.45?10:g<.8?11:11+(Math.floor((g-.8)*6)%2),fx:'cheese'}:null;
+ case 'whisk':return g<1.6?{fr:13+(Math.floor(g*7)%2)}:null;
+ case 'sniff':return g<1.4?{fr:15+(Math.floor(g*8)%2)}:null}return null}
+function startAnim(p,k,remoteSync){if(!p||(p.anim&&p.anim.k===k))return;
+ if(k==='sleep'){p.anim=null;p.idleT=31}else p.anim={k,t:0};
+ if(!remoteSync){p.anN=(p.anN||0)+1;p.anK=k}}
+const GAMEKEYS=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Digit0','Minus','Equal','PageUp','PageDown','Comma','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter','Slash','Period','End','Delete','Tab'];
 addEventListener('keydown',e=>{if(!playing)return;
  if(e.code==='Escape'){e.preventDefault();if(PZ.on){if(performance.now()-PZ.t>300)pauseClose(true)}else pauseOpen();return}
  if(PZ.on){if(e.code==='ArrowDown'||e.code==='ArrowUp'){e.preventDefault();const bs=[...$('pause').querySelectorAll('button')].filter(b=>b.offsetParent);const i=bs.indexOf(document.activeElement);bs[(i+(e.code==='ArrowDown'?1:-1)+bs.length)%bs.length].focus()}return}
  if(GAMEKEYS.includes(e.code))e.preventDefault();
  if(!keys[e.code]){const roles=S.mode==='local'?['nubi','roca']:[active];
-  roles.forEach(r=>{const m=mapFor(r);if(m.jump.includes(e.code))edges[r].j=true;if(m.pow.includes(e.code))edges[r].p=true;if(m.re.includes(e.code)&&players[r])respawn(players[r]);if(m.greet&&m.greet.includes(e.code))greet(players[r])})}
+  roles.forEach(r=>{const m=mapFor(r);if(m.jump.includes(e.code))edges[r].j=true;if(m.pow.includes(e.code))edges[r].p=true;if(m.re.includes(e.code)&&players[r])respawn(players[r]);const ai=m.anim?m.anim.indexOf(e.code):-1;if(ai>=0&&players[r]){const p_=players[r],L=animList(p_),k=L[ai%6];if(k)startAnim(p_,k)}})}
  keys[e.code]=true});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
