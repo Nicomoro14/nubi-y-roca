@@ -195,19 +195,20 @@ kbd{display:inline-grid;place-items:center;min-width:32px;height:32px;padding:0 
      <dt><kbd>Ratón</kbd><kbd>Q</kbd><kbd>E</kbd></dt><dd>Mirar y girar. Haz clic en el juego para usar el ratón; Esc lo suelta</dd>
      <dt><kbd>Espacio</kbd></dt><dd>Saltar</dd>
      <dt><kbd>F</kbd></dt><dd>Agarrar o soltar un cubo (se suelta delante de ti; los prismas apuntan hacia donde miras)</dd>
-     <dt><kbd>R</kbd></dt><dd>Volver al último punto de control si te quedas atascado. Si te caes, vuelves solo al último lugar firme</dd></dl></div>
+     <dt><kbd>R</kbd></dt><dd>Volver al último punto de control si te quedas atascado. Si te caes, vuelves solo al último lugar firme</dd></dl><h4 class="anh">Animaciones</h4><dl id="ctlan1"></dl></div>
     <div class="ctl c2"><h3>Jugador 2</h3><p class="r">Mismas habilidades que el Jugador 1.</p><dl>
      <dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Andar hacia delante y atrás</dd>
      <dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Girar (también RePág y AvPág, o 4 y 6 del teclado numérico)</dd>
      <dt><kbd>Enter</kbd></dt><dd>Saltar</dd>
      <dt><kbd>Shift der.</kbd> <kbd>.</kbd></dt><dd>Agarrar o soltar un cubo</dd>
-     <dt><kbd>Fin</kbd> <kbd>Supr</kbd></dt><dd>Volver al último punto de control si te quedas atascado</dd></dl></div>
+     <dt><kbd>Fin</kbd> <kbd>Supr</kbd></dt><dd>Volver al último punto de control si te quedas atascado</dd></dl><h4 class="anh">Animaciones</h4><dl id="ctlan2"></dl></div>
     <div class="ctl c3"><h3>Online y táctil</h3><p class="r">Para cuando cada uno juega en su propio dispositivo: sin pantalla dividida, cada uno ve solo lo suyo a pantalla completa.</p><dl>
      <dt><kbd>WASD</kbd><kbd>↑↓</kbd></dt><dd>Andar</dd>
      <dt><kbd>Espacio</kbd><kbd>Enter</kbd></dt><dd>Saltar</dd>
      <dt><kbd>F</kbd><kbd>Shift</kbd></dt><dd>Agarrar o soltar un cubo</dd>
      <dt><kbd>Ratón</kbd><kbd>←</kbd><kbd>→</kbd></dt><dd>Mirar y girar (también Q y E, o arrastrando en el celular). Cada uno ve con sus propios ojos</dd>
-     <dt><kbd>Pantalla</kbd></dt><dd>En celular: palanca para andar, arrastra en tu mitad para mirar, botón Saltar y botón Agarrar. En local, J1 usa la izquierda y J2 la derecha</dd></dl></div>
+     <dt><kbd>Pantalla</kbd></dt><dd>En celular: palanca para andar, arrastra en tu mitad para mirar, botón Saltar y botón Agarrar. En local, J1 usa la izquierda y J2 la derecha</dd>
+     <dt><kbd>1</kbd>…<kbd>6</kbd></dt><dd>Animaciones de tu personaje (las mismas del Jugador 1)</dd></dl></div>
    </div>
   </div>
   <p class="credits">Ideas tomadas de juegos de puzzles cooperativos: papeles distintos para cada jugador y un teclado compartido (WASD contra flechas), botones y puertas que obligan a coordinarse, y nombres cortos de elementos, hilos, piezas y llaves.</p>
@@ -333,7 +334,7 @@ body.loc #xh1{left:25%}body.loc #xh2{left:75%}
 #pzctls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:10px 0 14px;text-align:left}
 .kcard{border:3px solid var(--ink);border-radius:16px;padding:10px 12px;background:#fff;border-left-width:10px}.kcard.c1{border-left-color:#3d8fe0}.kcard.c2{border-left-color:#e07a35}
 .kcard b{display:block;font-size:17px;margin-bottom:6px}.kr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;border-top:1px dashed rgb(21 18 28/.18);font-weight:700;font-size:15px}
-.kk{display:flex;gap:3px;flex-wrap:wrap}.kr.anim{color:#6b5aa6}.kn{grid-column:1/-1;margin:0;text-align:center;font-weight:700;opacity:.7}
+.kk{display:flex;gap:3px;flex-wrap:wrap}.anh{margin:12px 0 4px;font:700 15px Fredoka,Nunito,sans-serif;color:#6b5aa6}.kr.anim{color:#6b5aa6}.kn{grid-column:1/-1;margin:0;text-align:center;font-weight:700;opacity:.7}
 #cover{position:fixed;inset:0;z-index:30;background:#141a46;cursor:pointer;transition:opacity .7s;outline:none}
 #cover.off{opacity:0;pointer-events:none}
 #covbg{position:absolute;inset:-40px;background:#141a46 url(portada.jpg) center/cover;filter:blur(26px) brightness(.5)}
@@ -2117,7 +2118,10 @@ function refreshTexts(){if(!level)return;const L=level.L;
  $('abil').textContent='';if(playing)drawCtrls()}
 /* menú */
 const TABS=['play','chars','lvls','ctl','onl'];
-function setTab(id){$('menu').classList.toggle('deep',id!=='play');TABS.forEach(t=>{$('tab-'+t).setAttribute('aria-selected',t===id);$('pn-'+({play:'play',chars:'chars',lvls:'lvls',ctl:'ctl',onl:'onl'})[t]).classList.toggle('on',t===id)})}
+/* las animaciones del personaje elegido también aparecen en Controles del menú */
+function renderCtlAnims(){[['nubi','ctlan1',['1','2','3','4','5','6']],['roca','ctlan2',['7','8','9','0','-','=']]].forEach(([r,id,keys])=>{const el=$(id);if(!el)return;
+ const s=SKIN[S.skins[r]],L=ANIMS[animKind(S.skins[r])]||[];el.innerHTML=L.map((a,i)=>'<dt><kbd>'+keys[i]+'</kbd></dt><dd>'+a[1]+' ('+(s?s.name:'')+')</dd>').join('')})}
+function setTab(id){if(id==='ctl')renderCtlAnims();$('menu').classList.toggle('deep',id!=='play');TABS.forEach(t=>{$('tab-'+t).setAttribute('aria-selected',t===id);$('pn-'+({play:'play',chars:'chars',lvls:'lvls',ctl:'ctl',onl:'onl'})[t]).classList.toggle('on',t===id)})}
 TABS.forEach(t=>$('tab-'+t).onclick=()=>setTab(t));
 /* menú principal: botones grandes, volver y teclado */
 const goHome=()=>{setTab('play');setTimeout(()=>$('local').focus(),30)};
