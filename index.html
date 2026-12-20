@@ -730,8 +730,8 @@ const MOLE={id:'topo',name:'Terrón',line:'Topo excavador peludo, de brazos larg
 function drawMoleFrame(c,view,f){const s=MOLE;c.translate(3,0);
  const p=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
  const K='#15121c',W='#ffffff';
- const scr=f===8||f===9,ph=f===9?1:0;
- const bob=f===1||f===4||ph?1:0,sw=f===2?1:f===3?-1:0,blink=f===5||scr,jmp=f===6||f===7,happy=f===7;
+ const scr=f===8||f===9,ph=f===9?1:0,zz=f===10||f===11,bub=f===11?4:2;
+ const bob=f===1||f===4||ph||zz?1:0,sw=f===2?1:f===3?-1:0,blink=f===5||scr||zz,jmp=f===6||f===7,happy=f===7;
  /* huevo: cabeza y cuerpo en una sola pieza, angosto arriba y ancho abajo */
  const fd=view===4,bd=view===5,diag=fd||bd;
  const top=8+bob,bot=41,cx=view===2?15:16,Wm=view===2?10:diag?11.5:12.5;
@@ -818,6 +818,11 @@ function drawMoleFrame(c,view,f){const s=MOLE;c.translate(3,0);
  if(view===0){if(jmp){armUp(cx-half(22)-5,22,-1);armUp(cx+half(22)-1,22,1)}else{armB(-1,15+sw*2,-sw*2,-sw*2);armB(1,15-sw*2,sw*2,sw*2+1)}}
  if(view===2){if(jmp)armUp(12,23,1);else arm(11,22,15-Math.abs(sw),1,sw*7)}
  if(diag){if(jmp)armUp(cx+half(22)-2,22,1);else armB(1,15-sw,(fd?1:-1)*sw*4,sw*2+1)}}
+ /* dormido: globo de moco que sale de la nariz y se infla y desinfla */
+ if(zz){const ey=14+bob,ny=ey+3,r=bub;let bx=-99,by=0;
+  if(view===0){bx=17+r;by=ny+2}else if(fd){bx=23+r;by=ny+2}else if(view===2){bx=28+r;by=ey+3+r}else if(bd){bx=cx+half(ey+3)+4+r;by=ey+4}
+  if(bx>-99){for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const d=x*x+y*y;if(d<=r*r+r*.6)p(bx+x,by+y,1,1,d>=(r-1)*(r-1)+.5?'#7fc6e8':'#d8f2ff')}
+   p(bx-Math.ceil(r/2),by-Math.ceil(r/2),1,1,'#ffffff');if(r>2)p(bx-1,by-r+1,1,1,'#ffffff')}}
 }
 
 /* Avatares de Terrón y Miga, rehechos desde cero en estilo de ilustración de dibujo animado:
@@ -1177,7 +1182,7 @@ function outlineCell(c,x0,y0,CW=34){const d=c.getImageData(x0,y0,CW,CH_),a=d.dat
 const ATLAS={};
 /* hoja de sprites: cada cuadro con 2 px de margen transparente, para que al escalar no se cuelen pixeles del cuadro vecino.
    Filas: 0 frente, 1 espalda, 2 perfil der., 3 perfil izq.; con diagonales (Terrón) también 4 diag. frente der., 5 diag. espalda der., 6 diag. frente izq., 7 diag. espalda izq. */
-function atlas(id){if(ATLAS[id])return ATLAS[id];const s=SKIN[id],mole=s.custom==='mole'||s.custom==='mouse',drawC=s.custom==='mouse'?drawMigaFrame:drawMoleFrame,cw=mole?40:CW,rows=mole?8:4,PW=cw+4,PH=CH_+4,NF=s.custom==='mouse'?13:mole?10:8,cv=document.createElement('canvas');cv.width=PW*NF;cv.height=PH*rows;const c=cv.getContext('2d');
+function atlas(id){if(ATLAS[id])return ATLAS[id];const s=SKIN[id],mole=s.custom==='mole'||s.custom==='mouse',drawC=s.custom==='mouse'?drawMigaFrame:drawMoleFrame,cw=mole?40:CW,rows=mole?8:4,PW=cw+4,PH=CH_+4,NF=s.custom==='mouse'?13:mole?12:8,cv=document.createElement('canvas');cv.width=PW*NF;cv.height=PH*rows;const c=cv.getContext('2d');
  for(let v=0;v<rows;v++)for(let f=0;f<NF;f++){const mir=v===3||v===6||v===7,bv=v===3?2:v===6?4:v===7?5:v,ox=f*PW+2,oy=v*PH+2;c.save();if(mir){c.translate(ox+cw-1,oy+1);c.scale(-1,1)}else c.translate(ox+1,oy+1);if(mole)drawC(c,bv,f);else drawFrame(c,s,bv,f);c.restore();outlineCell(c,ox,oy,cw)}
  const t=new T.CanvasTexture(cv);t.magFilter=T.NearestFilter;t.minFilter=T.NearestFilter;t.generateMipmaps=false;t.encoding=T.sRGBEncoding;return ATLAS[id]={cv,t,cw,PW,PH,rows,NF,W:cv.width,H:cv.height,dirs:mole?8:4}}
 function portrait(id){const s=SKIN[id],mole=s.custom==='mole'||s.custom==='mouse',cw=mole?40:CW,cv=document.createElement('canvas');cv.width=cw;cv.height=CH_;if(mole)cv.style.width='40px';const c=cv.getContext('2d');c.save();c.translate(1,1);if(mole)(s.custom==='mouse'?drawMigaFrame:drawMoleFrame)(c,0,0);else drawFrame(c,s,0,0);c.restore();outlineCell(c,0,0,cw);return cv}
@@ -1776,6 +1781,16 @@ function applyRemoteCrates(arr,dt){const k=Math.min(1,dt*14);level.crates.forEac
  if(cr.held&&players[cr.held]){followHolder(cr);return}for(let j=0;j<3;j++)cr.pos[j]+=((+a[j]||0)-cr.pos[j])*k;crBox(cr)})}
 
 /* ---------- animación ---------- */
+/* letras Z que salen al dormir */
+const zTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='700 52px Fredoka, sans-serif';x.textAlign='center';x.textBaseline='middle';
+ x.lineWidth=8;x.strokeStyle='#15121c';x.lineJoin='round';x.strokeText('z',32,34);x.fillStyle='#fffaf0';x.fillText('z',32,34);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t})();
+const zs=[];
+function spawnZ(p){const m=new T.Sprite(new T.SpriteMaterial({map:zTex,transparent:true,depthWrite:false,fog:false}));
+ const lay=p.mesh.children[0]&&p.mesh.children[0].layers.mask;if(lay)m.layers.mask=lay;
+ m.position.set(p.pos[0]+.25,p.pos[1]+1.45,p.pos[2]);m.scale.setScalar(.3);scene.add(m);zs.push({m,t:0,x0:p.pos[0]+.25,ph:Math.random()*6})}
+function stepZ(dt){for(let i=zs.length-1;i>=0;i--){const z=zs[i];z.t+=dt;const k=z.t/2.2;
+ z.m.position.y+=dt*.45;z.m.position.x=z.x0+Math.sin(z.t*2.4+z.ph)*.18+k*.25;z.m.scale.setScalar(.3+k*.3);z.m.material.opacity=k<.15?k/.15:1-Math.max(0,(k-.6)/.4);
+ if(k>=1){scene.remove(z.m);z.m.material.dispose();zs.splice(i,1)}}}
 function animChar(p,dt,isRemote){const m=p.mesh,u=m.userData;m.position.set(p.pos[0],p.pos[1],p.pos[2]);if(u.sh&&level)placeShadow(u.sh,p.pos[0],p.pos[1],p.pos[2],1.15,null,true);
  const mv=isRemote?p.moving:Math.hypot(p.vel[0],p.vel[2])>.5;p.sq=Math.max(0,(p.sq||0)-dt*4);
  const st=isRemote?0:Math.max(-.12,Math.min(.15,p.vel[1]*.02)),sq=Math.min(.3,p.sq*.2);
@@ -1795,7 +1810,8 @@ function animChar(p,dt,isRemote){const m=p.mesh,u=m.userData;m.position.set(p.po
  else{/* quieto: cada 5 s hace algo, turnándose entre estirar los brazos y rascarse (Terrón el trasero, Miga la oreja) */
   const g=p.idleT>4?(p.idleT-4)%5:9,n=p.idleT>4?Math.floor((p.idleT-4)/5):0,NFc=u.A&&u.A.NF||8;
   const act=NFc>=13?(n%2===0?'eat':'scr'):NFc>=10?'scr':'';
-  if(act==='scr'&&g<1.8)fr=8+(Math.floor(g*7)%2);
+  if(NFc===12&&p.idleT>30){fr=10+(Math.floor(time*.9)%2);p.zT=(p.zT||0)-dt;if(p.zT<=0){p.zT=1.1;spawnZ(p)}}
+  else if(act==='scr'&&g<1.8)fr=8+(Math.floor(g*7)%2);
   else if(act==='eat'&&g<2.6){fr=g<.45?10:g<.8?11:11+(Math.floor((g-.8)*6)%2);if(!p.eatFx&&level){p.eatFx=1;emit(p.pos[0],p.pos[1]+1,p.pos[2],'#ffd23f',8,1.2,1.2,.45)}}
   else{fr=p.blinkT<0?5:Math.floor(time*2.2)%2;p.eatFx=0}}
  setFrame(u,view,fr);u.fr=fr;u.face=p.face;
@@ -1883,7 +1899,7 @@ function loop(t){requestAnimationFrame(loop);
   if(q&&!cratesLocal()&&Array.isArray(q.dl)&&(q.lv|0)===S.lv)q.dl.forEach((v,i)=>{const d=level.dials[i];if(d&&d.v!==(v|0)){d.v=(v|0)%10;d.spin=1}});
   if(q&&!cratesLocal()&&Array.isArray(q.cr)&&(q.lv|0)===S.lv)applyRemoteCrates(q.cr,sd);else stepCrates(sd);
   chars=updateWorld(sd)}
- for(const k in players){animChar(players[k],dt,false);charLight(players[k],dt)}
+ stepZ(dt);for(const k in players){animChar(players[k],dt,false);charLight(players[k],dt)}
  if(remote&&remote.lv===S.lv){animChar(remote,dt,true);charLight(remote,dt)}
  level.crates.forEach(cr=>{if(cr.shd)placeShadow(cr.shd,cr.pos[0],cr.pos[1],cr.pos[2],cr.held?.8:1.45,cr.box,false);const lp=cr.lp||(cr.lp=[...cr.pos]),sp=Math.hypot(cr.pos[0]-lp[0],cr.pos[2]-lp[2])/Math.max(dt,1e-3);cr.lp=[...cr.pos];
   cr.wob=Math.max(0,(cr.wob||0)-dt*3);if(sp>.5)cr.wob=Math.min(1,cr.wob+dt*8);
