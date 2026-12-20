@@ -730,15 +730,16 @@ const MOLE={id:'topo',name:'Terrón',line:'Topo excavador peludo, de brazos larg
 function drawMoleFrame(c,view,f){const s=MOLE;c.translate(3,0);
  const p=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
  const K='#15121c',W='#ffffff';
- const scr=f===8||f===9,ph=f===9?1:0,zz=f===10||f===11,bub=f===11?4:2;
- const bob=f===1||f===4||ph||zz?1:0,sw=f===2?1:f===3?-1:0,blink=f===5||scr||zz,jmp=f===6||f===7,happy=f===7;
+ const scr=f===8||f===9,ph=f===9?1:0,zz=f===10||f===11,bub=f===11?4:2,sit=f===13,bored=f===14||f===15,wave=f===16||f===17,wv=f===17?-3:0;
+ const bob=sit?3:f===1||f===4||ph||zz?1:0,sw=f===2?1:f===3?-1:0,blink=f===5||scr||zz||bored,jmp=f===6||f===7,happy=f===7||wave;
  /* huevo: cabeza y cuerpo en una sola pieza, angosto arriba y ancho abajo */
  const fd=view===4,bd=view===5,diag=fd||bd;
  const top=8+bob,bot=41,cx=view===2?15:16,Wm=view===2?10:diag?11.5:12.5;
  const half=y=>{const t=(y-top)/(bot-top);if(t<0||t>1)return -1;let w;if(t<.6){const u=(.6-t)/.6;w=Math.sqrt(Math.max(0,1-u*u))*(.74+.26*t/.6)}else{const u=(t-.6)/.4;w=Math.pow(Math.max(0,1-u*u),.35)}return Math.round(Wm*w)};
  /* patitas (detrás del cuerpo) */
  if(view===2){p(13-sw,41,4,2,s.fur2);p(16+sw,41,4,2,s.fur2);p(13-sw,43,5,1,s.sole);p(16+sw,43,5,1,s.sole)}
- else{const u0=f===2||jmp?1:0,u1=f===3||jmp?1:0;p(11,41-u0,4,2,s.fur2);p(19,41-u1,4,2,s.fur2);p(10,43-u0,5,1,s.sole);p(19,43-u1,5,1,s.sole)}
+ else if(sit){p(7,40,6,3,s.sole);p(8,39,4,1,s.sole);p(21,40,6,3,s.sole);p(22,39,4,1,s.sole);p(8,41,1,1,s.fur2);p(25,41,1,1,s.fur2)}
+ else{const u0=f===2||jmp?1:0,u1=f===3||jmp||f===14?1:0;p(11,41-u0,4,2,s.fur2);p(19,41-u1,4,2,s.fur2);p(10,43-u0,5,1,s.sole);p(19,43-u1,5,1,s.sole)}
  /* brazos detrás en perfil */
  /* brazo gordito; sh desplaza la mano hacia delante o atrás para el balanceo al caminar */
  const arm=(x,y0,len,dir,sh=0)=>{const o=y=>Math.round(sh*(y-y0)/len);
@@ -750,7 +751,7 @@ function drawMoleFrame(c,view,f){const s=MOLE;c.translate(3,0);
   for(let y=y0;y<y0+len;y++){const x=X(y),wid=y===y0?5:y===y0+1?6:7,xx=dir<0?x+(7-wid):x;p(xx,y,wid,1,s.arm);p(dir<0?xx:xx+wid-2,y,2,1,s.arm2);if(y>y0+2&&y<y0+len-4)p(dir<0?x+4:x+1,y,2,1,s.arm3)}
   const x=X(y0+len);p(x+1,y0+len-3,5,2,s.arm3);p(x,y0+len-2,7,1,s.arm3);p(x+1,y0+len-1,5,1,s.arm);for(let k=0;k<3;k++)p(x+1+k*2,y0+len,1,2,s.claw)};
  const armUp=(x,y0,dir)=>{p(x,y0-9,7,11,s.arm);p(x+(dir>0?5:0),y0-9,2,11,s.arm2);p(x,y0-9,7,3,s.arm3);for(let k=0;k<3;k++)p(x+1+k*2,y0-11,1,2,s.claw)};
- if(view===1){if(scr)armB(-1,15);else if(jmp){armUp(cx-half(22)-5,22,-1);armUp(cx+half(22)-1,22,1)}else{armB(-1,15+sw*2,-sw*2,-sw*2);armB(1,15-sw*2,sw*2,sw*2+1)}}
+ if(view===1){if(wave){armB(-1,15);armUp(cx+half(22)-1+wv,22,1)}else if(scr)armB(-1,15);else if(jmp){armUp(cx-half(22)-5,22,-1);armUp(cx+half(22)-1,22,1)}else{armB(-1,15+sw*2,-sw*2,-sw*2);armB(1,15-sw*2,sw*2,sw*2+1)}}
  /* en diagonal, el brazo de la izquierda queda detrás del cuerpo */
  if(diag){if(jmp)armUp(cx-half(22)-4,22,-1);else armB(-1,14+sw,(fd?-1:1)*sw*3,-sw*2)}
  /* cuerpo peludo */
@@ -814,6 +815,10 @@ function drawMoleFrame(c,view,f){const s=MOLE;c.translate(3,0);
   if(view===0||fd){armB(-1,15);armB(1,8,3);marks(cx+half(35)+2,35,1)}
   if(view===1||bd){const bx=cx+(bd?-1:1);ln(cx+half(26)-2,25,bx+2,33+ph,3,s.arm);ln(cx+half(26)-1,25,bx+4,32+ph,1,s.arm2);paw(bx-1,33+ph);marks(bx-4,35,-1);marks(bx+6,35,1)}
   if(view===2){const hx=cx-half(34)-2;ln(cx-1,24,hx+2,33+ph,3,s.arm);paw(hx-1,33+ph);marks(hx-4,35,-1)}
+ }else if(wave){
+  if(view===0){armB(-1,15);armUp(cx+half(22)-1+wv,22,1)}
+  if(view===2)armUp(12+wv,23,1);
+  if(diag)armUp(cx+half(22)-2+wv,22,1);
  }else{
  if(view===0){if(jmp){armUp(cx-half(22)-5,22,-1);armUp(cx+half(22)-1,22,1)}else{armB(-1,15+sw*2,-sw*2,-sw*2);armB(1,15-sw*2,sw*2,sw*2+1)}}
  if(view===2){if(jmp)armUp(12,23,1);else arm(11,22,15-Math.abs(sw),1,sw*7)}
@@ -924,8 +929,8 @@ const potM=t=>{const head=.8*Math.sqrt(Math.max(0,1-((t-.21)/.23)**2)),chest=t>.
 /* Miga en pixel art. view: 0 frente, 1 espalda, 2 perfil der., 4 diag. frente der., 5 diag. espalda der. (las izquierdas son espejo)
    f: 0-1 quieto, 2-3 caminar, 4 paso medio, 5 parpadeo, 6 salto, 7 contento — igual que Terrón */
 function drawMigaFrame(c,view,f=0){const s=MIGA,p=P3(c);
- const scr=f===8||f===9,ph=f===9?1:0,eat=f>=10,ef=f-10;
- const bob=f===1||f===4||ef===2?1:0,sw=f===2?1:f===3?-1:0,blink=f===5,jmp=f===6||f===7,happy=f===7||ef===2;
+ const scr=f===8||f===9,ph=f===9?1:0,eat=f>=10&&f<=12,ef=f-10,wh=f===13||f===14,sn=f===15||f===16,bored=f===17||f===18,sal=f===19;
+ const bob=f===1||f===4||ef===2?1:0,sw=f===2?1:f===3?-1:0,blink=f===5||bored,jmp=f===6||f===7,happy=f===7||ef===2||wh;
  const fd=view===4,bd=view===5,diag=fd||bd,side=view===2,front=view===0||fd,back=view===1||bd;
  const cx=side?18:19,top=18+bob,bot=41,Wm=side?6.5:diag?7:7.5,W=y=>widthAt(Wm,potM,top,bot,y);
  /* cola larga que se enrosca */
@@ -939,14 +944,14 @@ function drawMigaFrame(c,view,f=0){const s=MIGA,p=P3(c);
  if(side||fd)tail(TS.map(([a,b],i)=>[cx+a+(fd?2:0),b+(i>8?sway:0)]));
  /* patitas pequeñas */
  if(side){p(cx-2-sw,41,2,2,s.fur2);p(cx+2+sw,41,2,2,s.fur2);p(cx-2-sw,43,3,1,s.sole);p(cx+2+sw,43,3,1,s.sole)}
- else{const u0=f===2||jmp?1:0,u1=f===3||jmp?1:0,o=diag?1:0;p(cx-4+o,41-u0,2,2,s.fur2);p(cx+3+o,41-u1,2,2,s.fur2);p(cx-5+o,43-u0,3,1,s.sole);p(cx+3+o,43-u1,3,1,s.sole)}
+ else{const u0=f===2||jmp?1:0,u1=f===3||jmp||f===17?1:0,o=diag?1:0;p(cx-4+o,41-u0,2,2,s.fur2);p(cx+3+o,41-u1,2,2,s.fur2);p(cx-5+o,43-u0,3,1,s.sole);p(cx+3+o,43-u1,3,1,s.sole)}
  /* orejas que crecen hacia arriba, con punta suave (la izquierda de Miga tiene una muesca) */
- const ear=(x,notch,dir)=>{const ws=[0,1,1,2,2,2,2,2,1];ws.forEach((w,y)=>{const lean=y<3?dir:0;p(x-w+lean,top-9+y,w*2+1,1,s.fur)});[0,1,1,1,1,0].forEach((w,y)=>p(x-w+(y<2?dir:0),top-7+y,w*2+1,1,s.ear));if(notch)c.clearRect(x+(dir<0?2:-2),top-5,1,2)};
+ const ear=(x,notch,dir)=>{const ws=[0,1,1,2,2,2,2,2,1];ws.forEach((w,y)=>{const lean=(y<3?dir:0)+(sn&&y<4?(f===15?1:-1):0);p(x-w+lean,top-9+y,w*2+1,1,s.fur)});[0,1,1,1,1,0].forEach((w,y)=>p(x-w+(y<2?dir:0),top-7+y,w*2+1,1,s.ear));if(notch)c.clearRect(x+(dir<0?2:-2),top-5,1,2)};
  if(side)ear(cx-3,false,-1);else if(back){ear(cx-5+(bd?-1:0),false,-1);ear(cx+5+(bd?-1:0),true,1)}else{ear(cx-5+(fd?1:0),true,-1);ear(cx+5+(fd?1:0),false,1)}
  /* brazo de atrás en diagonal */
  const armAt=(dir,len,dx=0)=>{for(let y=top+9;y<=top+9+len;y++){const w=W(y),x=(dir<0?cx-w-1:cx+w-1)+dx;p(x,y,2,1,s.fur);p(dir<0?x:x+1,y,1,1,s.fur2)}const w=W(top+9+len),x=(dir<0?cx-w-1:cx+w-1)+dx;p(x,top+10+len,2,1,s.fur3);p(x,top+11+len,1,1,s.claw);p(x+1,top+11+len,1,1,s.claw)};
  const armUp=(dir)=>{const x=dir<0?cx-W(top+8)-3:cx+W(top+8)+1;p(x,top+1,2,9,s.fur);p(dir<0?x:x+1,top+1,1,9,s.fur2);p(x,top-1,1,2,s.claw);p(x+1,top-1,1,2,s.claw)};
- if(diag&&!eat){if(jmp)armUp(-1);else armAt(-1,scr?9:9+sw)}
+ if(diag&&!eat&&!wh){if(jmp)armUp(-1);else armAt(-1,scr||sal?9:9+sw)}
  blob(p,cx,top,bot,Wm,potM,s.fur,s.fur2);
  for(let y=top+4;y<bot-1;y+=3){const w=W(y);p(cx-w-1,y,1,1,s.fur);p(cx+w+1,y,1,1,s.fur2)}
  p(cx-1,top-1,1,1,s.fur3);p(cx+1,top-2,1,2,s.fur3);
@@ -976,6 +981,14 @@ function drawMigaFrame(c,view,f=0){const s=MIGA,p=P3(c);
    if(ef===2){p(cxx+5,cy+4,1,1,Y);p(cxx-2,cy+5,1,1,Y)}}
   else if(side){const hx=ef===0?cx+3:cx+7;ln(cx+1,shY,hx,cy+1);cheese(hx,cy,ef<2);if(ef===2)p(hx+1,cy+5,1,1,Y)}
   else{const ex=cx+W(shY)+(bd?0:1);ln(cx-W(shY)-1,shY,cx-2,cy+2);ln(cx+W(shY)-1,shY,cx+1,cy+2);if(ef<2)p(ex,cy,2,2,Y)}}
+ /* se limpia los bigotes con las dos manos y hace el saludo militar */
+ else if(wh||sal){const L2=(x0,y0,x1,y1)=>{const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1);for(let i=0;i<=n;i++)p(Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n),2,1,s.fur)};
+  const o=fd?2:0,shY=top+9,a=f===13?0:1,b=1-a,hand=(x,y)=>{p(x,y,2,2,s.ear);p(x-1,y,1,1,s.fur3);p(x,y+2,1,1,s.claw);p(x+1,y+2,1,1,s.claw)};
+  if(wh){if(front){L2(cx-W(shY)-1,shY,cx-5+o,ey+4+a);L2(cx+W(shY)-1+o,shY,cx+4+o,ey+4+b);hand(cx-6+o,ey+3+a);hand(cx+4+o,ey+3+b);p(cx-8+o,ey+3+a,1,1,'#fffaf0');p(cx+7+o,ey+3+b,1,1,'#fffaf0')}
+   else if(side){L2(cx+1,shY,cx+6,ey+5+a);hand(cx+6,ey+4+a);p(cx+9,ey+6+a,1,1,'#fffaf0')}
+   else{L2(cx-W(shY)-1,shY,cx-3,ey+2+a);L2(cx+W(shY)-1,shY,cx+2,ey+2+b)}}
+  else{if(view===0||view===1)armAt(-1,10);
+   if(front){L2(cx+W(shY)-1+o,shY,cx+4+o,ey-1);hand(cx+3+o,ey-3)}else if(side){L2(cx+1,shY,cx+3,ey-1);hand(cx+3,ey-3)}else{L2(cx+W(shY)-1,shY,cx+3,ey-1);hand(cx+3,ey-3)}}}
  /* se rasca la oreja: el brazo sube hasta la base de la oreja y la mano se mueve */
  else if(scr){const ln=(x0,y0,x1,y1,col)=>{const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1);for(let i=0;i<=n;i++)p(Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n),2,1,col)};
   const ex=side?cx-3:back?cx+5+(bd?-1:0):cx+5+(fd?1:0),sx=side?cx+1:cx+W(top+9)-1,hx=ex+(side?1:0)+(ph?1:-1),hy=top-2+(ph?1:0);
@@ -985,7 +998,8 @@ function drawMigaFrame(c,view,f=0){const s=MIGA,p=P3(c);
  else{
  if(view===0||view===1){if(jmp){armUp(-1);armUp(1)}else{armAt(-1,10-sw);armAt(1,10+sw)}}
  if(diag){if(jmp)armUp(1);else armAt(1,10+sw,fd?0:-1)}}
- if(side&&!scr&&!eat){if(jmp){p(cx+1,top+1,2,9,s.fur);p(cx+1,top-1,1,2,s.claw)}else{for(let y=top+9;y<=top+19;y++)p(cx+1+Math.round((y-top-9)*.2*sw*2),y,2,1,s.fur);p(cx+1+sw*2,top+20,2,1,s.claw)}}
+ if(sn){const k=f===15?0:1,o=fd?2:0;if(front){p(cx+4+o,ey+2+k,2,1,'#fffaf0');p(cx-4+o,ey+3-k,2,1,'#fffaf0');p(cx+5+o,ey+5-k,1,1,'#fffaf0')}else if(side){p(cx+12,ey+2+k,2,1,'#fffaf0');p(cx+12,ey+5-k,2,1,'#fffaf0')}}
+ if(side&&!scr&&!eat&&!wh&&!sal){if(jmp){p(cx+1,top+1,2,9,s.fur);p(cx+1,top-1,1,2,s.claw)}else{for(let y=top+9;y<=top+19;y++)p(cx+1+Math.round((y-top-9)*.2*sw*2),y,2,1,s.fur);p(cx+1+sw*2,top+20,2,1,s.claw)}}
 }
 
 const SKIN={};SKINS.forEach(s=>SKIN[s.id]=s);const skinOk=id=>SKINS.find(s=>s.id===id);
@@ -1182,7 +1196,7 @@ function outlineCell(c,x0,y0,CW=34){const d=c.getImageData(x0,y0,CW,CH_),a=d.dat
 const ATLAS={};
 /* hoja de sprites: cada cuadro con 2 px de margen transparente, para que al escalar no se cuelen pixeles del cuadro vecino.
    Filas: 0 frente, 1 espalda, 2 perfil der., 3 perfil izq.; con diagonales (Terrón) también 4 diag. frente der., 5 diag. espalda der., 6 diag. frente izq., 7 diag. espalda izq. */
-function atlas(id){if(ATLAS[id])return ATLAS[id];const s=SKIN[id],mole=s.custom==='mole'||s.custom==='mouse',drawC=s.custom==='mouse'?drawMigaFrame:drawMoleFrame,cw=mole?40:CW,rows=mole?8:4,PW=cw+4,PH=CH_+4,NF=s.custom==='mouse'?13:mole?12:8,cv=document.createElement('canvas');cv.width=PW*NF;cv.height=PH*rows;const c=cv.getContext('2d');
+function atlas(id){if(ATLAS[id])return ATLAS[id];const s=SKIN[id],mole=s.custom==='mole'||s.custom==='mouse',drawC=s.custom==='mouse'?drawMigaFrame:drawMoleFrame,cw=mole?40:CW,rows=mole?8:4,PW=cw+4,PH=CH_+4,NF=s.custom==='mouse'?20:mole?18:8,cv=document.createElement('canvas');cv.width=PW*NF;cv.height=PH*rows;const c=cv.getContext('2d');
  for(let v=0;v<rows;v++)for(let f=0;f<NF;f++){const mir=v===3||v===6||v===7,bv=v===3?2:v===6?4:v===7?5:v,ox=f*PW+2,oy=v*PH+2;c.save();if(mir){c.translate(ox+cw-1,oy+1);c.scale(-1,1)}else c.translate(ox+1,oy+1);if(mole)drawC(c,bv,f);else drawFrame(c,s,bv,f);c.restore();outlineCell(c,ox,oy,cw)}
  const t=new T.CanvasTexture(cv);t.magFilter=T.NearestFilter;t.minFilter=T.NearestFilter;t.generateMipmaps=false;t.encoding=T.sRGBEncoding;return ATLAS[id]={cv,t,cw,PW,PH,rows,NF,W:cv.width,H:cv.height,dirs:mole?8:4}}
 function portrait(id){const s=SKIN[id],mole=s.custom==='mole'||s.custom==='mouse',cw=mole?40:CW,cv=document.createElement('canvas');cv.width=cw;cv.height=CH_;if(mole)cv.style.width='40px';const c=cv.getContext('2d');c.save();c.translate(1,1);if(mole)(s.custom==='mouse'?drawMigaFrame:drawMoleFrame)(c,0,0);else drawFrame(c,s,0,0);c.restore();outlineCell(c,0,0,cw);return cv}
@@ -1767,7 +1781,8 @@ function syncRemote(dt){
  if(!pr){if(remote){scene.remove(remote.mesh);remote=null;refreshTexts()}return null}
  const q=pr.presence;
  const qn=cleanName(q.nm);
- if(!remote||remote.ch!==q.ch||remote.nm!==qn||remote.sk!==(skinOk(q.sk)?q.sk:S.skins[q.ch])){if(remote)scene.remove(remote.mesh);remote=mkPlayer(q.ch,q.sk,qn);refreshTexts();remote.pos=[+q.x||0,+q.y||0,+q.z||0];remSeen={sn:q.sn|0,gp:q.gp|0}}
+ if(!remote||remote.ch!==q.ch||remote.nm!==qn||remote.sk!==(skinOk(q.sk)?q.sk:S.skins[q.ch])){if(remote)scene.remove(remote.mesh);remote=mkPlayer(q.ch,q.sk,qn);refreshTexts();remote.pos=[+q.x||0,+q.y||0,+q.z||0];remote.grN=q.gr|0;remSeen={sn:q.sn|0,gp:q.gp|0}}
+ if((q.gr|0)!==(remote.grN|0)){remote.grN=q.gr|0;remote.greetT=1.4}
  remote.lv=q.lv|0;remote.tgt=[+q.x||0,+q.y||0,+q.z||0];remote.face=+q.r||0;remote.moving=!!q.m;
  const k=Math.min(1,dt*14);for(let i=0;i<3;i++)remote.pos[i]+=(remote.tgt[i]-remote.pos[i])*k;
  if(Math.hypot(remote.tgt[0]-remote.pos[0],remote.tgt[2]-remote.pos[2])>4)remote.pos=[...remote.tgt];
@@ -1803,24 +1818,30 @@ function animChar(p,dt,isRemote){const m=p.mesh,u=m.userData;m.position.set(p.po
  p.blinkT=(p.blinkT??rnd(1,4))-dt;if(p.blinkT<-.13)p.blinkT=rnd(2,5);
  p.idleT=mv||air?0:(p.idleT||0)+dt;
  const inGoal=level&&level.goal&&p.pos[0]>level.goal.min[0]&&p.pos[0]<level.goal.max[0]&&p.pos[2]>level.goal.min[2]&&p.pos[2]<level.goal.max[2]&&p.pos[1]>=level.goal.min[1]-.2;
- let fr;
+ let fr,tilt=0;if(p.greetT>0)p.greetT-=dt;
  if(air)fr=p.vel[1]>0?6:2;
  else if(mv)fr=[2,4,3,4][Math.floor(p.walk*.5)%4];
+ else if(p.greetT>0){const NFc=u.A&&u.A.NF||8;p.idleT=0;fr=NFc===18?16+(Math.floor(time*6)%2):NFc===20?19:7}
  else if(inGoal||finished)fr=7;
  else{/* quieto: cada 5 s hace algo, turnándose entre estirar los brazos y rascarse (Terrón el trasero, Miga la oreja) */
-  const g=p.idleT>4?(p.idleT-4)%5:9,n=p.idleT>4?Math.floor((p.idleT-4)/5):0,NFc=u.A&&u.A.NF||8;
-  const act=NFc>=13?(n%2===0?'eat':'scr'):NFc>=10?'scr':'';
-  if(NFc===12&&p.idleT>30){fr=10+(Math.floor(time*.9)%2);p.zT=(p.zT||0)-dt;if(p.zT<=0){p.zT=1.1;spawnZ(p)}}
+  const g=p.idleT>4?(p.idleT-4)%5:9,n=p.idleT>4?Math.floor((p.idleT-4)/5):0,NFc=u.A&&u.A.NF||8,isMole=NFc===18,isMouse=NFc===20;
+  const ACTS=isMouse?['eat','scr','whisk','sniff','bored']:isMole?['scr','fall','bored']:[],act=ACTS.length?ACTS[n%ACTS.length]:'';
+  if(isMole&&p.idleT>30){fr=10+(Math.floor(time*.9)%2);p.zT=(p.zT||0)-dt;if(p.zT<=0){p.zT=1.1;spawnZ(p)}}
   else if(act==='scr'&&g<1.8)fr=8+(Math.floor(g*7)%2);
   else if(act==='eat'&&g<2.6){fr=g<.45?10:g<.8?11:11+(Math.floor((g-.8)*6)%2);if(!p.eatFx&&level){p.eatFx=1;emit(p.pos[0],p.pos[1]+1,p.pos[2],'#ffd23f',8,1.2,1.2,.45)}}
-  else{fr=p.blinkT<0?5:Math.floor(time*2.2)%2;p.eatFx=0}}
+  else if(act==='fall'&&g<1.9){if(g<.55){fr=6;tilt=Math.sin(g*22)*.22}else if(g<1.55){fr=13;if(!p.fallFx&&level){p.fallFx=1;emit(p.pos[0],p.pos[1]+.05,p.pos[2],'#d8d2c4',8,1.4,.6,.45,3,.35)}}else{fr=0;tilt=-(1.9-g)*.4}}
+  else if(act==='bored'&&g<2.2){fr=(isMole?14:17)+(Math.floor(g*5)%2);if(!p.boredFx&&level){p.boredFx=1;emit(p.pos[0],p.pos[1]+1.3,p.pos[2],'#e9e4f2',4,.4,.6,.6,0,.1)}}
+  else if(act==='whisk'&&g<1.6)fr=13+(Math.floor(g*7)%2);
+  else if(act==='sniff'&&g<1.4)fr=15+(Math.floor(g*8)%2);
+  else{fr=p.blinkT<0?5:Math.floor(time*2.2)%2;p.eatFx=p.fallFx=p.boredFx=0}}
  setFrame(u,view,fr);u.fr=fr;u.face=p.face;
- if((inGoal||finished)&&!mv&&!air)u.b.position.y=Math.abs(Math.sin(time*6+(p.ch==='roca'?1:0)))*.18;
+ if(p.greetT>0&&!mv&&!air&&u.A&&u.A.NF===20)u.b.position.y=Math.max(0,Math.sin((1.4-p.greetT)*9))*.12*(p.greetT>.7?1:0);
+ else if((inGoal||finished)&&!mv&&!air)u.b.position.y=Math.abs(Math.sin(time*6+(p.ch==='roca'?1:0)))*.18;
  else if(false)u.b.position.y=Math.sin(((p.idleT-4)%5)/.55*Math.PI)*.12;
  else
   u.b.position.y=mv&&!air?Math.abs(Math.sin(p.walk*Math.PI/4))*.06:p.ch==='nubi'&&!mv&&!air?Math.abs(Math.sin(time*3))*.04:0;
  if(mv&&!air&&!isRemote){p.dustT=(p.dustT||0)-dt;if(p.dustT<0){p.dustT=p.c.heavy?.16:.22;emit(p.pos[0],p.pos[1]+.05,p.pos[2],'#e6dccb',1,.5,.5,.35,1.5,.2)}}
- u.sp.material.rotation=p.pound?Math.sin(time*40)*.1:mv?Math.sin(p.walk*.5*Math.PI)*.04:0;
+ u.sp.material.rotation=(p.pound?Math.sin(time*40)*.1:mv?Math.sin(p.walk*.5*Math.PI)*.04:0)+tilt;
 }
 
 /* ---------- progreso guardado en este dispositivo ---------- */
@@ -1927,7 +1948,7 @@ function loop(t){requestAnimationFrame(loop);
  /* enviar */
  const me=players[active];
  if(room&&me&&(sendT-=dt)<=0){sendT=1/20;const m=Math.hypot(me.vel[0],me.vel[2])>.5;
-  const msg={nm:myName(),ch:active,x:+me.pos[0].toFixed(2),y:+me.pos[1].toFixed(2),z:+me.pos[2].toFixed(2),r:+me.face.toFixed(2),m,lv:S.lv,sn:powCount.sn,gp:powCount.gp,sk:me.sk};
+  const msg={nm:myName(),gr:me.grN|0,ch:active,x:+me.pos[0].toFixed(2),y:+me.pos[1].toFixed(2),z:+me.pos[2].toFixed(2),r:+me.face.toFixed(2),m,lv:S.lv,sn:powCount.sn,gp:powCount.gp,sk:me.sk};
   if(cratesLocal()&&level.dials.length)msg.dl=level.dials.map(d=>d.v);
   if(cratesLocal()&&level.crates.length)msg.cr=level.crates.map(c=>[...c.pos.map(v=>+v.toFixed(2)),c.held==='nubi'?1:c.held==='roca'?2:0,c.dir|0]);
   if(itMsg)msg.it=itMsg;
@@ -2031,9 +2052,9 @@ const kb=k=>'<kbd>'+k+'</kbd>';
 function drawCtrls(){const c=$('pzctls');
  const row=(ks,t)=>'<div class="kr"><span class="kk">'+ks.map(kb).join('')+'</span><span>'+t+'</span></div>';
  const card=(cls,title,rows)=>'<div class="kcard '+cls+'"><b>'+title+'</b>'+rows.join('')+'</div>';
- const p1=card('c1',esc(tagOf('nubi'))+' · '+nm('nubi'),[row(['W','A','S','D'],'Andar'),row(['Ratón','Q','E'],'Mirar'),row(['Espacio'],'Saltar'),row(['F'],'Agarrar'),row(['R'],'Reaparecer')]);
- const p2=card('c2',esc(tagOf('roca'))+' · '+nm('roca'),[row(['↑','↓'],'Andar'),row(['←','→'],'Girar'),row(['Enter'],'Saltar'),row(['Shift der.'],'Agarrar'),row(['Fin'],'Reaparecer')]);
- const on=card(active==='nubi'?'c1':'c2',esc(tagOf(active))+' · '+nm(active),[row(['W','A','S','D'],'Andar'),row(['Ratón','←','→'],'Mirar'),row(['Espacio'],'Saltar'),row(['F'],'Agarrar'),row(['R'],'Reaparecer')]);
+ const p1=card('c1',esc(tagOf('nubi'))+' · '+nm('nubi'),[row(['W','A','S','D'],'Andar'),row(['Ratón','Q','E'],'Mirar'),row(['Espacio'],'Saltar'),row(['F'],'Agarrar'),row(['G'],'Saludar'),row(['R'],'Reaparecer')]);
+ const p2=card('c2',esc(tagOf('roca'))+' · '+nm('roca'),[row(['↑','↓'],'Andar'),row(['←','→'],'Girar'),row(['Enter'],'Saltar'),row(['Shift der.'],'Agarrar'),row(['Inicio'],'Saludar'),row(['Fin'],'Reaparecer')]);
+ const on=card(active==='nubi'?'c1':'c2',esc(tagOf(active))+' · '+nm(active),[row(['W','A','S','D'],'Andar'),row(['Ratón','←','→'],'Mirar'),row(['Espacio'],'Saltar'),row(['F'],'Agarrar'),row(['G'],'Saludar'),row(['R'],'Reaparecer')]);
  c.innerHTML=(S.mode==='local'?p1+p2:on)+'<p class="kn">'+kb('Esc')+' pausa</p>'}
 
 /* ---------- inicio ---------- */
@@ -2155,20 +2176,21 @@ $('copycode').onclick=()=>{navigator.clipboard?.writeText(S.code).then(()=>{$('c
 const hc=norm(location.hash);if(/^sala-/.test(hc))$('code').value=hc;
 
 /* ---------- controles: cada jugador con sus teclas ---------- */
-const MAPS={p1:{up:['KeyW'],down:['KeyS'],left:['KeyA'],right:['KeyD'],tl:['KeyQ'],tr:['KeyE'],jump:['Space'],pow:['KeyF'],re:['KeyR']},
- p2:{up:['ArrowUp'],down:['ArrowDown'],left:[],right:[],tl:['ArrowLeft','Comma','Numpad4','PageUp'],tr:['ArrowRight','Slash','Numpad6','PageDown'],jump:['Enter','NumpadEnter','Numpad0'],pow:['ShiftRight','Period','ControlRight','Numpad1'],re:['End','Delete']}};
+const MAPS={p1:{up:['KeyW'],down:['KeyS'],left:['KeyA'],right:['KeyD'],tl:['KeyQ'],tr:['KeyE'],jump:['Space'],pow:['KeyF'],re:['KeyR'],greet:['KeyG']},
+ p2:{up:['ArrowUp'],down:['ArrowDown'],left:[],right:[],tl:['ArrowLeft','Comma','Numpad4','PageUp'],tr:['ArrowRight','Slash','Numpad6','PageDown'],jump:['Enter','NumpadEnter','Numpad0'],pow:['ShiftRight','Period','ControlRight','Numpad1'],re:['End','Delete'],greet:['Home','Numpad7']}};
 MAPS.all={};Object.keys(MAPS.p1).forEach(k=>MAPS.all[k]=[...MAPS.p1[k],...MAPS.p2[k],...(k==='pow'?['ShiftLeft']:[])]);
 const mapFor=r=>S.mode==='local'?(r==='nubi'?MAPS.p1:MAPS.p2):MAPS.all;
 const anyK=a=>a.some(k=>keys[k]);
 function input(r){const m=mapFor(r),touch=S.mode!=='local'||r==='nubi';let x=(anyK(m.right)?1:0)-(anyK(m.left)?1:0),z=(anyK(m.down)?1:0)-(anyK(m.up)?1:0);
  let th=false;for(const k of[1,2]){const pd=pads[k];if(padRole(k)===r){x+=pd.x;z+=pd.z;th=th||pd.h}}return{x,z,held:anyK(m.jump)||th}}
-const GAMEKEYS=['PageUp','PageDown','Comma','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter','Slash','Period','End','Delete','Tab'];
+function greet(p){if(!p||p.greetT>0)return;p.greetT=1.4;p.grN=(p.grN||0)+1;emit(p.pos[0],p.pos[1]+1.6,p.pos[2],p.ch==='nubi'?'#5aa9ff':'#ff9a3c',6,.8,1.2,.6,0,.2)}
+const GAMEKEYS=['Home','Numpad7','PageUp','PageDown','Comma','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','NumpadEnter','Slash','Period','End','Delete','Tab'];
 addEventListener('keydown',e=>{if(!playing)return;
  if(e.code==='Escape'){e.preventDefault();if(PZ.on){if(performance.now()-PZ.t>300)pauseClose(true)}else pauseOpen();return}
  if(PZ.on){if(e.code==='ArrowDown'||e.code==='ArrowUp'){e.preventDefault();const bs=[...$('pause').querySelectorAll('button')].filter(b=>b.offsetParent);const i=bs.indexOf(document.activeElement);bs[(i+(e.code==='ArrowDown'?1:-1)+bs.length)%bs.length].focus()}return}
  if(GAMEKEYS.includes(e.code))e.preventDefault();
  if(!keys[e.code]){const roles=S.mode==='local'?['nubi','roca']:[active];
-  roles.forEach(r=>{const m=mapFor(r);if(m.jump.includes(e.code))edges[r].j=true;if(m.pow.includes(e.code))edges[r].p=true;if(m.re.includes(e.code)&&players[r])respawn(players[r])})}
+  roles.forEach(r=>{const m=mapFor(r);if(m.jump.includes(e.code))edges[r].j=true;if(m.pow.includes(e.code))edges[r].p=true;if(m.re.includes(e.code)&&players[r])respawn(players[r]);if(m.greet&&m.greet.includes(e.code))greet(players[r])})}
  keys[e.code]=true});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
