@@ -247,6 +247,18 @@ body.playing .hud{display:block}
 body.playing #hudr{display:flex;flex-direction:row;gap:10px;align-items:center}
 #netmini{display:none;align-items:center;gap:6px;color:#fffaf0;font-weight:700;font-size:13px;text-shadow:0 2px 3px rgb(21 18 28/.7)}body.onl #netmini{display:flex}
 #netmini .dot{width:9px;height:9px;border-radius:50%;background:#ff9a3c;box-shadow:0 0 0 2px rgb(21 18 28/.4)}#netmini .dot.ok{background:#5fe08a}
+#tomanual{pointer-events:auto;width:38px;height:38px;min-height:0;padding:0;border-radius:50%;border:2px solid rgb(255 250 240/.55);background:rgb(21 18 28/.28);color:#fffaf0;font-size:17px;cursor:pointer;margin-right:6px}
+#manual{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgb(10 8 16/.55)}#manual.on{display:flex}
+.mbook{width:min(980px,96vw);height:min(640px,92vh);background:#f6efdc;color:#2a2233;border:4px solid #15121c;border-radius:18px;box-shadow:0 10px 0 #15121c;display:flex;flex-direction:column;overflow:hidden;font-family:Fredoka,sans-serif}
+.mhead{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#e5d6b0;border-bottom:3px solid #15121c}.mhead b{flex:1;font-size:20px}.mhead button{min-height:0;padding:4px 10px}
+.mbody{flex:1;display:grid;grid-template-columns:220px 1fr;min-height:0}.mbody>div{display:flex;flex-direction:column;min-height:0}
+#mantoc{overflow:auto;border-right:3px solid #15121c;background:#efe3c3;padding:8px;display:flex;flex-direction:column;gap:4px}
+#mantoc button{text-align:left;min-height:0;padding:6px 8px;font-size:14px;background:transparent;border:2px solid transparent;border-radius:8px;color:#2a2233;box-shadow:none}#mantoc button.on{background:#fffaf0;border-color:#15121c}
+#manpage{flex:1;overflow:auto;padding:14px 22px;font-size:16px;line-height:1.45}#manpage h3{margin:0 0 8px;font-size:24px}#manpage h4{margin:12px 0 4px}#manpage pre{background:#fffaf0;border:2px solid #15121c;border-radius:8px;padding:8px;font-size:14px;overflow:auto}
+.mwarn{background:#fff3c8;border-left:5px solid #ff9a3c;padding:6px 10px;border-radius:6px}
+.mtabs{display:flex;gap:22px;flex-wrap:wrap}.mtab{border-collapse:collapse;font:700 20px monospace}.mtab caption{font:700 18px Fredoka,sans-serif;margin-bottom:4px}.mtab th,.mtab td{border:2px solid #15121c;width:38px;height:38px;text-align:center}.mtab th{background:#e5d6b0}.mtab td{background:#fffaf0}
+.mnav{display:flex;align-items:center;gap:10px;padding:8px 14px;border-top:3px solid #15121c;font-size:13px}.mnav span{flex:1;text-align:center;opacity:.7}.mnav button{min-height:0;padding:6px 12px}
+@media (max-width:700px){.mbody{grid-template-columns:1fr}#mantoc{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:3px solid #15121c}#mantoc button{white-space:nowrap}}
 #tomenu{pointer-events:auto;width:38px;height:38px;min-height:0;padding:0;border-radius:50%;border:2px solid rgb(255 250 240/.55);background:rgb(21 18 28/.28);color:#fffaf0;font-size:13px;letter-spacing:-2px;cursor:pointer}
 #tomenu:hover{background:rgb(21 18 28/.5)}
 .pzx{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px;padding-top:14px;border-top:2px dashed rgb(21 18 28/.18)}
@@ -280,10 +292,12 @@ body.playing #ctrls{display:none}
 #intro p{font-weight:800;margin:10px 0 0;font-size:18px;color:#fff;text-shadow:2px 2px 0 var(--ink),-2px -2px 0 var(--ink),2px -2px 0 var(--ink),-2px 2px 0 var(--ink)}
 </style>
 <div class="hud" id="hudl"><div id="lvrow"><p id="lvnum"></p><span id="lvtime">0:00</span></div><h2 id="lvname"></h2><p id="colhud"></p><p id="bosshud" hidden></p><p id="abil" style="opacity:.8"></p></div>
-<div class="hud" id="hudr"><div id="netmini"><span class="dot" id="netdot"></span><span id="nettxt"></span></div><button id="tomenu" aria-label="Pausa (Esc)" title="Pausa (Esc)">❚❚</button></div>
+<div class="hud" id="hudr"><div id="netmini"><span class="dot" id="netdot"></span><span id="nettxt"></span></div><button id="tomanual" hidden aria-label="Manual (M)" title="Manual (M)">📖</button><button id="tomenu" aria-label="Pausa (Esc)" title="Pausa (Esc)">❚❚</button></div>
 <div class="hud" id="banner"></div>
 <div class="hud" id="ctrls"></div>
-<div id="pause" role="dialog" aria-modal="true" aria-labelledby="pauset"><div class="box"><div id="pzmain"><h2 id="pauset">Pausa</h2><p id="pausep"></p><div class="pzb"><button id="pzres">▶ Reanudar</button><button id="pzctl">Controles</button><button id="pzmenu">Salir al menú</button></div><p id="codepill" hidden>Código de sala: <b id="codetxt"></b> <button id="copycode">Copiar</button></p><div class="pzx"><button id="respawn">Reaparecer</button><button id="restart">↺ Reiniciar nivel</button><button id="prevw" aria-label="Mundo anterior">◂ Mundo</button><button id="nextw" aria-label="Mundo siguiente">Mundo ▸</button><button id="snd">Sonido: sí</button><button id="musb">Música: sí</button><button id="fpsb">FPS: no</button><button id="photob">📷 Modo foto</button><button id="gfxb">Gráficos: Alta</button></div></div><div id="pzctlv" hidden><h2>Controles</h2><div id="pzctls"></div><div class="pzb"><button id="pzback">◂ Volver</button></div></div></div></div>
+<div id="pause" role="dialog" aria-modal="true" aria-labelledby="pauset"><div class="box"><div id="pzmain"><h2 id="pauset">Pausa</h2><p id="pausep"></p><div class="pzb"><button id="pzres">▶ Reanudar</button><button id="pzctl">Controles</button><button id="pzman">📖 Manual</button><button id="pzmenu">Salir al menú</button></div><p id="codepill" hidden>Código de sala: <b id="codetxt"></b> <button id="copycode">Copiar</button></p><div class="pzx"><button id="respawn">Reaparecer</button><button id="restart">↺ Reiniciar nivel</button><button id="prevw" aria-label="Mundo anterior">◂ Mundo</button><button id="nextw" aria-label="Mundo siguiente">Mundo ▸</button><button id="snd">Sonido: sí</button><button id="musb">Música: sí</button><button id="fpsb">FPS: no</button><button id="photob">📷 Modo foto</button><button id="gfxb">Gráficos: Alta</button></div></div><div id="pzctlv" hidden><h2>Controles</h2><div id="pzctls"></div><div class="pzb"><button id="pzback">◂ Volver</button></div></div></div></div>
+<div id="manual" role="dialog" aria-label="Manual del guardián"><div class="mbook"><div class="mhead"><b>📖 Manual del guardián</b><span id="manpn"></span><button id="manx" aria-label="Cerrar manual">✕</button></div>
+<div class="mbody"><nav id="mantoc"></nav><div><div id="manpage"></div><div class="mnav"><button id="manprev">◂ Anterior</button><span>M o Esc para cerrar · ← → para pasar página</span><button id="mannext">Siguiente ▸</button></div></div></div></div></div>
 <div id="divider"></div>
 <div id="vign" aria-hidden="true"></div><div id="iris" aria-hidden="true"><i></i></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -450,7 +464,7 @@ const CH={
  nubi:{name:'Nubi',w:.8,h:1.15,d:.8,speed:5.6,jump:7.6,jump2:0,heavy:false,ability:'Los dos jugadores son iguales: caminan, saltan, se suben uno encima del otro y cargan cubos (F o Shift).'},
  roca:{name:'Roca',w:.8,h:1.15,d:.8,speed:5.6,jump:7.6,jump2:0,heavy:false,ability:'Los dos jugadores son iguales: caminan, saltan, se suben uno encima del otro y cargan cubos (F o Shift).'}
 };
-const LINK={o1:'#ff6fae',o2:'#6fe0ff',o3:'#c6ff6f',o4:'#ffb86f',o5:'#b08bff',o6:'#ff5f5f',o7:'#5fffc8',o8:'#ffe26f',a:'#ffcf3f',b:'#ff5f97',c:'#2fe0bf',d:'#a98bff',e:'#ff9a3c',f:'#5aa9ff',g:'#8fd14f',k:'#a98bff',p:'#5fd36a',r:'#ff4f4f',s:'#2fe0bf',t:'#ff9a3c',u:'#ff4f4f',w:'#5aa9ff',t1:'#ffcf3f',t2:'#ff5f97',ga:'#5aa9ff',gb:'#ff9a3c',gc:'#a98bff',gd:'#2fe0bf',ge:'#ffcf3f',gw:'#8fd14f',h:'#5aa9ff',i:'#ff9a3c',j:'#8fd14f',m:'#a98bff',x:'#ff8fd0',y:'#7fe0ff',n:'#8fd14f',q:'#7fe0ff',v:'#ff8fd0'};
+const LINK={pw:'#ffcf3f',pd:'#5aa9ff',pc:'#5fd36a',pt:'#ff4f4f',pq:'#ff8fd0',pz:'#ffffff',px1:'#9a94b8',px2:'#9a94b8',px3:'#9a94b8',px4:'#9a94b8',o1:'#ff6fae',o2:'#6fe0ff',o3:'#c6ff6f',o4:'#ffb86f',o5:'#b08bff',o6:'#ff5f5f',o7:'#5fffc8',o8:'#ffe26f',a:'#ffcf3f',b:'#ff5f97',c:'#2fe0bf',d:'#a98bff',e:'#ff9a3c',f:'#5aa9ff',g:'#8fd14f',k:'#a98bff',p:'#5fd36a',r:'#ff4f4f',s:'#2fe0bf',t:'#ff9a3c',u:'#ff4f4f',w:'#5aa9ff',t1:'#ffcf3f',t2:'#ff5f97',ga:'#5aa9ff',gb:'#ff9a3c',gc:'#a98bff',gd:'#2fe0bf',ge:'#ffcf3f',gw:'#8fd14f',h:'#5aa9ff',i:'#ff9a3c',j:'#8fd14f',m:'#a98bff',x:'#ff8fd0',y:'#7fe0ff',n:'#8fd14f',q:'#7fe0ff',v:'#ff8fd0'};
 const G=22;
 
 /* ---------- niveles ---------- */
@@ -625,7 +639,19 @@ const LEVELS=[
   buttons:[{x:4,z:-40,y:8.4,on:'t',time:4}],
   cps:[{z:-16.4,y:0,p:[6,0,-18]},{z:-31.2,y:5,p:[0,5,-32.5]}],
   goal:bx(0,-50,4,2.4,5,2)},
- {name:'11 · La madriguera',dif:5,room:10,
+ {name:'11 · El manual',dif:5,room:5,
+  spawn:{nubi:[-1.5,0,1],roca:[1.5,0,1]},
+  ground:[bx(0,-11,14,30,-1,1),bx(-3,-30,1.2,1.2,-1,1.6),bx(0,-32.4,1.2,1.2,-1,2.4),bx(3,-34.8,1.2,1.2,-1,3.2),bx(0,-39,10,4,-1,3.2)],
+  walls:[bx(-7.2,-11,.4,30,0,1),bx(7.2,-11,.4,30,0,1),bx(-4.25,-16,5.5,.6,0,4.4),bx(4.25,-16,5.5,.6,0,4.4),bx(-5.2,-39,.4,4,2.2,1),bx(5.2,-39,.4,4,2.2,1)],
+  doors:[{b:bx(0,-16,3,.6,0,4.4),on:'pz'}],
+  crates:[{x:-3.5,z:-1}],
+  panel:{serial:'K4T-9B2',lights:{r:1,a:0,v:1},word:'CUEVA',decoys:['R','O','N','T','L'],
+   letters:[[-2,-2.5],[0,-3],[2.5,-5],[-1,-5.5],[1,-7.5],[-3,-8],[3,-9.5],[-1.5,-10],[0.8,-11],[3.2,-3]],
+   slots:{x:0,z:-13.2},dials:[[5.6,-7],[5.6,-10]],plates:[[-5.6,-3],[-5.6,-6.2],[-5.6,-9.4],[-5.6,-12.6]],gate:[5,-14.5],
+   at:[-4.3,-15.55,3.2],lamps:[2.6,-15.55,3.4]},
+  cps:[{z:-16.6,y:0,p:[0,0,-18]}],
+  goal:bx(0,-40,4,2,2.2,2)},
+ {name:'12 · La madriguera',dif:5,room:10,
   spawn:{nubi:[-1.5,0,-1],roca:[1.5,0,-1]},
   ground:[bx(0,-10.5,10,23,-1,1),bx(0,-27.5,10,11,-1,1),bx(0,-36.5,10,7,-1,3.6),bx(-2.5,-42,1.2,1.2,-1,4.4),bx(1,-44.6,1.2,1.2,-1,5.2),bx(0,-49,8,4,-1,6)],
   walls:[bx(-5.2,-10.5,.4,23,0,1),bx(5.2,-10.5,.4,23,0,1),bx(-5.2,-27.5,.4,11,0,1),bx(5.2,-27.5,.4,11,0,1),bx(-5.2,-36.5,.4,7,2.6,1),bx(5.2,-36.5,.4,7,2.6,1),
@@ -642,7 +668,7 @@ const LEVELS=[
   lifts:[{x:3.5,z:-31.8,w:2.4,d:2.4,y0:0,y1:2.6,on:'l1'},{x:-2.2,z:-31.8,w:2.4,d:2.4,y0:0,y1:2.6,on:'e'}],
   cps:[{z:-10.4,y:0,p:[0,0,-12]},{z:-20.4,y:0,p:[0,0,-22]},{z:-33.4,y:2.6,p:[0,2.6,-35]},{z:-40.2,y:2.6,p:[0,2.6,-38.6]}],
   goal:bx(0,-49.4,4,2.4,5,2)},
- {name:'12 · La cocina gigante',dif:5,room:11,
+ {name:'13 · La cocina gigante',dif:5,room:11,
   spawn:{nubi:[-1.5,0,-1],roca:[1.5,0,-1]},
   ground:[bx(0,-6.5,14,15,-1,1),bx(0,-21.5,14,7,-1,1),bx(0,-30,14,10,-1,3.6),bx(0,-44,8,6,-1,3.6)],
   walls:[bx(-7.2,-6.5,.4,15,0,1),bx(7.2,-6.5,.4,15,0,1),bx(-7.2,-21.5,.4,7,0,1),bx(7.2,-21.5,.4,7,0,1),bx(-7.2,-30,.4,10,2.6,1),bx(7.2,-30,.4,10,2.6,1),
@@ -658,7 +684,7 @@ const LEVELS=[
   movers:[{x0:-3,z0:-36.6,x1:3,z1:-36.6,w:2.2,d:2,y:2.6,period:5.5,on:'m'},{x0:3,z0:-39.4,x1:-3,z1:-39.4,w:2.2,d:2,y:2.6,period:4.4,on:'m'}],
   cps:[{z:-10.4,y:0,p:[0,0,-12]},{z:-18.4,y:0,p:[0,0,-20]},{z:-25.4,y:2.6,p:[0,2.6,-27]},{z:-41.2,y:2.6,p:[0,2.6,-42.5]}],
   goal:bx(0,-45,4,2.4,2.6,2)},
- {name:'13 · Bajo la lluvia',dif:5,room:12,water:[-.4,2.05,4.65,4.65],
+ {name:'14 · Bajo la lluvia',dif:5,room:12,water:[-.4,2.05,4.65,4.65],
   spawn:{nubi:[-1.5,0,-1],roca:[1.5,0,-1]},
   ground:[bx(0,-6,12,14,-1,1),bx(0,-19,12,12,-1,3.6),bx(0,-29.5,12,9,-1,6.2),bx(-2,-36.6,1.2,1.2,-1,7),bx(1.5,-39.2,1.2,1.2,-1,7.8),bx(0,-43.5,8,4,-1,8.6)],
   walls:[bx(-6.2,-6,.4,14,0,1),bx(6.2,-6,.4,14,0,1),bx(-6.2,-19,.4,12,2.6,1),bx(6.2,-19,.4,12,2.6,1),bx(-6.2,-29.5,.4,9,5.2,1),bx(6.2,-29.5,.4,9,5.2,1)],
@@ -672,7 +698,7 @@ const LEVELS=[
   pads:[{x:-3.5,z:-23.5,y:2.6,on:'p1',vy:13.5},{x:1.5,z:-23.5,y:2.6,on:'d',vy:13.5}],
   cps:[{z:-13.4,y:2.6,p:[0,2.6,-15]},{z:-25.4,y:5.2,p:[0,5.2,-27]},{z:-34.2,y:5.2,p:[0,5.2,-33]}],
   goal:bx(0,-44,4,2.4,7.6,2)},
- {name:'14 · El nido del búho',dif:5,room:14,boss:true,
+ {name:'15 · El nido del búho',dif:5,room:14,boss:true,
   spawn:{nubi:[-1.5,0,1],roca:[1.5,0,1]},
   ground:[bx(0,-9,18,22,-1,1),bx(0,-25,6,10,-1,1)],
   walls:[bx(-9.2,-9,.4,22,0,1),bx(9.2,-9,.4,22,0,1),bx(-5.5,-20,7,.6,0,4.4),bx(5.5,-20,7,.6,0,4.4),bx(-3.2,-25,.4,10,0,1),bx(3.2,-25,.4,10,0,1)],
@@ -681,7 +707,7 @@ const LEVELS=[
   crates:[{x:0,z:-6}],
   cps:[{z:-20.4,y:0,p:[0,0,-22]}],
   goal:bx(0,-28,4,3,0,2)},
- {name:'15 · La torre imposible',dif:5,extreme:true,room:13,water:[-.6,-.6,-.6,3,3],flood:.03,
+ {name:'16 · La torre imposible',dif:5,extreme:true,room:13,water:[-.6,-.6,-.6,3,3],flood:.03,
   spawn:{nubi:[-1.5,0,-1],roca:[1.5,0,-1]},
   ground:[bx(0,-6,12,14,-1,1),bx(0,-14.5,12,3,-1,1),bx(4,-28,4,2.4,-1,1),bx(0,-34,12,9.6,-1,1),bx(0,-41.3,12,5,-1,4.6),
    bx(-1,-45.5,1,1,2.6,1),bx(1,-48.1,1,1,2.6,1),bx(-1,-50.7,1,1,2.6,1),bx(1,-53.3,1,1,2.6,1),
@@ -1766,7 +1792,7 @@ function looksMesh(look){let m;
  const cap=new T.Mesh(new T.CylinderGeometry(CS*.66,CS*.66,.08,3),M('#2f3a66'));cap.position.y=-CS*.45;m.add(cap);const cap2=cap.clone();cap2.position.y=CS*.45;m.add(cap2);return outline(m,.035)}
 function buildLevel(i){lvlStart=performance.now();
  disposeWorld();scene.remove(world);world=new T.Group();scene.add(world);
- const L=LEVELS[i];
+ const L=LEVELS[i];try{expandPanel(L)}catch(e){console.warn(e)}{const tm=$('tomanual');if(tm)tm.hidden=!L.panel}
  level={L,i,solids:[],doors:[],bridges:[],lifts:[],movers:[],plates:[],buttons:[],crates:[],cracks:[],winds:[],lasers:[],receivers:[],pads:[],sums:[],slots:[],words:[],sockets:[],dials:[],notes:[],goal:L.goal,on:{},cps:L.cps};
  L.ground.forEach((b,k)=>{level.solids.push(b);{const gm=outline(boxMesh(b,[brickM,brickM,floorM,brickM,brickM,brickM],2,k*.01),.07);gm.castShadow=b.max[1]>.1;world.add(gm)}
   const w=b.max[0]-b.min[0],d=b.max[2]-b.min[2],cx=(b.min[0]+b.max[0])/2,cz=(b.min[2]+b.max[2])/2,m=Math.min(w,d),hh=Math.min(10,m*.75+2);
@@ -1899,7 +1925,7 @@ function buildLevel(i){lvlStart=performance.now();
   spots.forEach(([x,y,z])=>{for(let j=0;j<3;j++){o.position.set(x+rnd(-.14,.14),y,z+rnd(-.14,.14));o.rotation.set(rnd(-.4,.4),rnd(0,6),rnd(-.4,.4));o.scale.setScalar(rnd(.7,1.3));o.updateMatrix();im.setMatrixAt(k++,o.matrix)}});world.add(im);
   const fl=spots.filter((_,j)=>j%3===0);if(fl.length){const fg=new T.IcosahedronGeometry(.08,0);fg.translate(0,.36,0);const fm=new T.InstancedMesh(fg,flowerM,fl.length),cols=['#ffe066','#ff8fb0','#ffffff','#c9a8ff'];
    fl.forEach(([x,y,z],j)=>{o.position.set(x,y,z);o.rotation.set(0,0,0);o.scale.setScalar(1);o.updateMatrix();fm.setMatrixAt(j,o.matrix);if(fm.setColorAt)fm.setColorAt(j,C(cols[j%4]))});world.add(fm)}}
- applyTheme(i);applyRoom(i);decorLevel(L);try{buildGates(L)}catch(e){console.warn(e);level.gates=[]}try{decorExtra(L)}catch(e){console.warn(e)}try{buildCables(L)}catch(e){console.warn(e);level.cables=[]}try{spawnItems(i)}catch(e){console.warn(e);level.items=[]}
+ applyTheme(i);applyRoom(i);decorLevel(L);try{buildGates(L)}catch(e){console.warn(e);level.gates=[]}try{buildPanel(L)}catch(e){console.warn(e)}try{decorExtra(L)}catch(e){console.warn(e)}try{buildCables(L)}catch(e){console.warn(e);level.cables=[]}try{spawnItems(i)}catch(e){console.warn(e);level.items=[]}
  for(const k in players){players[k].cpi=-1;players[k].safe=null;ppos(players[k],L.spawn[k])}
  $('lvname').textContent=L.name;refreshTexts();try{updBossHud()}catch{}$('lvnum').textContent='Mundo '+(i+1)+' de '+LEVELS.length;
  goalT=0;cele=0;camYaw=yaw=0;pitchG=0;for(const k in lyaw)lyaw[k].t=lyaw[k].c=lyaw[k].p=0;
@@ -2542,7 +2568,7 @@ $('pzback').onclick=()=>{$('pzctlv').hidden=true;$('pzmain').hidden=false;setTim
 $('pzmenu').onclick=()=>{pauseClose(false);toMenu()};
 ['respawn','restart','prevw','nextw'].forEach(id=>$(id).addEventListener('click',()=>pauseClose(true)));
 /* al salir del ratón bloqueado con Esc, el navegador no avisa la tecla: se abre la pausa igual */
-document.addEventListener('pointerlockchange',()=>{if(playing&&!document.pointerLockElement&&!PZ.on&&!PH.on)pauseOpen()});
+document.addEventListener('pointerlockchange',()=>{if(playing&&!document.pointerLockElement&&!PZ.on&&!PH.on&&!MAN.on)pauseOpen()});
 
 $('respawn').onclick=()=>{for(const k in players)respawn(players[k])};
 $('restart').onclick=()=>{buildLevel(S.lv);intro()};
@@ -2956,6 +2982,102 @@ function evalGates(on){if(!level||!level.gates||!level.gates.length)return;const
   const v=gt.op==='and'?n===vs.length:gt.op==='or'?n>0:gt.op==='not'?n===0:gt.op==='xor'?n===1:false;out2[gt.out]=out2[gt.out]||v?1:0;if(pass===4)gt.v=v});Object.keys(out).forEach(k=>delete out[k]);Object.assign(out,out2)}
  for(const k in out)if(out[k])on[k]=1;
  level.gates.forEach(gt=>{gt.lm.emissiveIntensity=gt.v?1.2+Math.sin(time*8)*.2:.05})}
+
+/* ---------- MANUAL DEL GUARDIÁN: códigos, tablas y compuertas ---------- */
+const MAN_AB='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+function manRng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const MAN_TABLES=(()=>{const o={};[['A',11],['B',23],['C',37],['D',41]].forEach(([k,s])=>{const r=manRng(s),c=[...MAN_AB,'·','#','*','+'];for(let i=c.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[c[i],c[j]]=[c[j],c[i]]}o[k]=c});return o})();
+/* resuelve un panel exactamente como lo explica el manual */
+function panelSolve(P){const s=P.serial.replace(/-/g,''),dig=[...s].filter(c=>/\d/.test(c)).map(Number),lets=[...s].filter(c=>/[A-Z]/.test(c));
+ const R=!!P.lights.r,A=!!P.lights.a,V=!!P.lights.v,n=R+A+V,endLetter=/[A-Z]$/.test(s);
+ let tb;if(n===3)tb='D';else if(R&&A)tb='C';else if(endLetter&&!V)tb='B';else if(n===1)tb='C';else tb='A';
+ if(s.includes('Q')&&tb==='B')tb='D';
+ let sh=dig.reduce((a,b)=>a+b,0);if(/[AEIOU]/.test(s))sh-=3;if(A)sh*=2;sh=((sh%26)+26)%26;
+ const T_=MAN_TABLES[tb],enc=[...P.word].map(ch=>{const c=MAN_AB[(MAN_AB.indexOf(ch)+sh)%26],k=T_.indexOf(c);return''+(Math.floor(k/6)+1)+(k%6+1)});
+ const W=P.word;let dA=[...new Set(W)].filter(c=>lets.includes(c)).length;if(dA===0)dA=Math.max(...dig);
+ const dB=(n*dig[0]+W.length)%10;
+ let vow=[...W].filter(c=>'AEIOU'.includes(c)).length;if(V)vow+=1;let plate=Math.min(4,Math.max(1,vow));
+ const trap=lets.length>dig.length?1:4;if(plate===trap)plate=2;
+ return{tb,sh,enc,dA,dB,plate,trap}}
+const MAN_PAGES=[
+ ['Cómo usar este manual',`<p>Este manual lo lee <b>un solo jugador</b>. El otro mira el <b>panel</b> y hace lo que se le dice. No adivinen: cada paso depende del anterior.</p>
+ <p>Un panel tiene siempre:</p><ul><li>Un <b>número de serie</b> de 6 caracteres (letras y cifras).</li><li>Tres <b>luces</b>: roja, azul y verde. Cada una puede estar encendida o apagada.</li><li>Un <b>mensaje cifrado</b>: pares de cifras separados por espacios.</li></ul>
+ <p>Para abrir el portón hay que cumplir <b>todas</b> las partes a la vez (ver <i>La compuerta final</i>). Las partes son: la palabra, las ruedas, la placa correcta y la placa trampa.</p>
+ <p class="mwarn">Las secciones marcadas con ✦ no se usan en todos los paneles. Léelas igual: a veces cambian una regla anterior.</p>`],
+ ['Paso 1 · Elegir la tabla',`<p>Recorre las reglas <b>en orden</b> y usa la <b>primera</b> que se cumpla:</p><ol>
+ <li>Si las <b>tres</b> luces están encendidas → <b>Tabla D</b>.</li>
+ <li>Si la roja <b>y</b> la azul están encendidas → <b>Tabla C</b>.</li>
+ <li>Si el número de serie <b>termina en letra</b> y la verde está <b>apagada</b> → <b>Tabla B</b>.</li>
+ <li>Si hay <b>exactamente una</b> luz encendida → <b>Tabla C</b>.</li>
+ <li>En cualquier otro caso → <b>Tabla A</b>.</li></ol>
+ <p class="mwarn">✦ Mira también el <i>Apéndice de series</i>.</p>`],
+ ['Paso 2 · El desplazamiento',`<p>Calcula el número <b>N</b>:</p><ol>
+ <li>Suma <b>todas las cifras</b> del número de serie.</li>
+ <li>Si la serie tiene alguna <b>vocal</b> (A, E, I, O, U), réstale 3.</li>
+ <li>Si la luz <b>azul</b> está encendida, multiplica por 2.</li>
+ <li>Si el resultado es negativo, súmale 26. Si es 26 o más, réstale 26 hasta que quede entre 0 y 25.</li></ol>
+ <p>Para descifrar el mensaje:</p><ol><li>Cada par es <b>fila y columna</b> de la tabla elegida: "35" = fila 3, columna 5.</li>
+ <li>A la letra que obtengas, <b>retrocédela N lugares</b> en el abecedario (26 letras, sin Ñ). Antes de la A viene la Z.</li></ol>
+ <p>Ejemplo: con N = 2, si la tabla da <b>D</b>, la letra real es <b>B</b>. Si da <b>A</b>, la real es <b>Y</b>.</p>
+ <p>Arma la palabra con las <b>cajas de letras</b> sobre las casillas numeradas. Sobran cajas: no las uses todas.</p>`],
+ ['Tablas A y B',null,['A','B']],
+ ['Tablas C y D',null,['C','D']],
+ ['Paso 3 · Las ruedas',`<p>Gira cada rueda hasta su número. Las ruedas van de 0 a 9.</p>
+ <h4>Rueda azul</h4><p>Cuenta cuántas letras <b>distintas</b> de la palabra descifrada aparecen también en el número de serie. Si son 0, usa la <b>cifra más grande</b> de la serie.</p>
+ <h4>Rueda naranja</h4><p>Multiplica la cantidad de <b>luces encendidas</b> por la <b>primera cifra</b> de la serie (la primera que aparezca al leer de izquierda a derecha). Súmale la cantidad de letras de la palabra. Usa solo la <b>última cifra</b> del resultado.</p>
+ <p class="mwarn">✦ Las ruedas rosadas, verdes o amarillas no son de este paso: ver <i>Ruedas de otros colores</i>.</p>`],
+ ['Paso 4 · Placas numeradas',`<p>Hay cuatro placas numeradas del 1 al 4. Una es la <b>correcta</b> y otra es una <b>trampa</b>.</p>
+ <h4>La placa trampa</h4><p>Si la serie tiene <b>más letras que cifras</b>, la trampa es la placa <b>1</b>. Si no, la trampa es la placa <b>4</b>.</p>
+ <h4>La placa correcta</h4><ol><li>Cuenta las <b>vocales</b> de la palabra descifrada (las repetidas también cuentan).</li><li>Si la luz verde está encendida, súmale 1.</li><li>Si pasa de 4, usa 4. Si es 0, usa 1.</li><li>Si te da el mismo número que la trampa, la correcta es la placa <b>2</b>.</li></ol>
+ <p>La placa correcta tiene que quedar <b>presionada</b> (por un personaje o una caja) y la trampa <b>libre</b> mientras pasan.</p>`],
+ ['La compuerta final',`<p>El portón está conectado así:</p>
+ <pre>TRAMPA ──[ NO ]──┐
+ PALABRA ────────┤
+ RUEDAS ─────────┼──[ Y ]──▶ PORTÓN
+ PLACA CORRECTA ─┘</pre>
+ <p><b>Y</b>: se enciende solo si todas sus entradas están encendidas.<br><b>O</b>: le basta una.<br><b>NO</b>: se enciende cuando su entrada está apagada.<br><b>SOLO 1</b>: exactamente una entrada encendida.</p>
+ <p>La lucecita sobre cada compuerta del piso dice si está dejando pasar la señal. Úsenla para ver qué parte les falta.</p>`],
+ ['✦ Apéndice de series',`<ul><li>Si la serie contiene la letra <b>Q</b>, cuando el Paso 1 diga <b>Tabla B</b>, usa la <b>Tabla D</b>.</li>
+ <li>Las series que empiezan con <b>X</b> son de paneles de práctica: no tienen trampa.</li>
+ <li>El guion (-) de la serie no cuenta como carácter.</li>
+ <li>Las cifras se suman una por una: "47" es 4 + 7, no 47.</li></ul>`],
+ ['✦ Ruedas de otros colores',`<ul><li><b>Rosada</b>: cantidad de consonantes de la palabra, menos las luces apagadas.</li>
+ <li><b>Verde</b>: la posición en el abecedario de la última letra de la serie, quedándote con la última cifra.</li>
+ <li><b>Amarilla</b>: N del Paso 2, quedándote con la última cifra.</li></ul>
+ <p>Si una regla da un número negativo, súmale 10.</p>`],
+ ['✦ Módulo de cables',`<p>Algunos paneles tienen cables de colores en el piso. Corta (pisa el botón del cable):</p><ol>
+ <li>Si no hay cables rojos, el segundo cable.</li><li>Si el último cable es blanco, el último.</li><li>Si hay más de un cable azul, el último azul.</li><li>En cualquier otro caso, el primero.</li></ol>
+ <p>Si cortan el cable equivocado, las placas de esa sala se apagan por 10 segundos.</p>`]
+];
+function manTable(k){const t=MAN_TABLES[k];let h='<table class="mtab"><caption>Tabla '+k+'</caption><tr><th></th>'+[1,2,3,4,5,6].map(c=>'<th>'+c+'</th>').join('')+'</tr>';
+ for(let r=0;r<5;r++)h+='<tr><th>'+(r+1)+'</th>'+t.slice(r*6,r*6+6).map(c=>'<td>'+c+'</td>').join('')+'</tr>';return h+'</table>'}
+const MAN={on:false,pg:0};
+function manRender(){const el=$('manpage');const p=MAN_PAGES[MAN.pg];el.innerHTML='<h3>'+p[0]+'</h3>'+(p[2]?'<div class="mtabs">'+p[2].map(manTable).join('')+'</div>':p[1]);
+ [...$('mantoc').children].forEach((b,i)=>b.classList.toggle('on',i===MAN.pg));$('manpn').textContent=(MAN.pg+1)+' / '+MAN_PAGES.length}
+function manOpen(){if(MAN.on)return;if(PZ.on)pauseClose(false);MAN.on=true;for(const k in keys)keys[k]=false;if(document.pointerLockElement)document.exitPointerLock?.();$('manual').classList.add('on');manRender();sfx('on')}
+function manClose(){if(!MAN.on)return;MAN.on=false;$('manual').classList.remove('on');last=performance.now()}
+(()=>{const toc=$('mantoc');MAN_PAGES.forEach((p,i)=>{const b=document.createElement('button');b.textContent=p[0];b.onclick=()=>{MAN.pg=i;manRender()};toc.appendChild(b)});
+ $('manprev').onclick=()=>{MAN.pg=(MAN.pg+MAN_PAGES.length-1)%MAN_PAGES.length;manRender()};$('mannext').onclick=()=>{MAN.pg=(MAN.pg+1)%MAN_PAGES.length;manRender()};
+ $('manx').onclick=manClose;$('pzman').onclick=()=>{pauseClose(false);manOpen()};$('tomanual').onclick=()=>MAN.on?manClose():manOpen()})();
+addEventListener('keydown',e=>{if(!playing)return;if(MAN.on){if(e.code==='Escape'||e.code==='KeyM'){e.preventDefault();e.stopImmediatePropagation();manClose()}
+ else if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();e.stopImmediatePropagation();MAN.pg=(MAN.pg+(e.code==='ArrowRight'?1:MAN_PAGES.length-1))%MAN_PAGES.length;manRender()}else{e.stopImmediatePropagation()}return}
+ if(e.code==='KeyM'&&!PH.on){e.preventDefault();e.stopImmediatePropagation();manOpen()}},true);
+/* convierte un panel en piezas del nivel (una sola vez) */
+function expandPanel(L){if(!L.panel||L._px)return;const P=L.panel,S_=panelSolve(P);L._px=true;P.sol=S_;
+ ['notes','dials','words','slots','crates','plates','gates'].forEach(k=>L[k]=L[k]||[]);
+ const W=P.word,sx=P.slots;W.split('').forEach((c,i)=>L.slots.push({x:sx.x+(i-(W.length-1)/2)*1.5,z:sx.z,w:'pw',i}));
+ L.words.push({id:'pw',word:W,on:'pw',x:sx.x,z:sx.z-.6,y:2.2});
+ const lp=P.letters.slice(),rr=manRng(W.length*97+P.serial.charCodeAt(0));for(let i=lp.length-1;i>0;i--){const j=Math.floor(rr()*(i+1));[lp[i],lp[j]]=[lp[j],lp[i]]}[...W,...P.decoys].forEach((c,i)=>{const q=lp[i%lp.length];L.crates.push({x:q[0],z:q[1],kind:'letter',ch:c})});
+ L.dials.push({x:P.dials[0][0],z:P.dials[0][1],g:'pd',want:S_.dA,col:'#5aa9ff',on:'pd'},{x:P.dials[1][0],z:P.dials[1][1],g:'pd',want:S_.dB,col:'#ff9a3c',on:'pd'});
+ P.plates.forEach((q,i)=>{const n=i+1,on=n===S_.plate?'pc':n===S_.trap?'pt':'px'+n;L.plates.push({x:q[0],z:q[1],on});L.notes.push({x:q[0],z:q[1],h:1.6,text:String(n),s:.9,bg:'#efe8ff'})});
+ L.gates.push({op:'not',in:['pt'],out:'pq',x:P.gate[0]-1.6,z:P.gate[1]},{op:'and',in:['pw','pd','pc','pq'],out:'pz',x:P.gate[0],z:P.gate[1]})}
+function buildPanel(L){if(!L.panel)return;const P=L.panel,S_=P.sol;
+ const st=signTex((x,w,h)=>{pill(x,w,h,'#1d2a24');x.fillStyle='#9dffb8';x.textAlign='left';x.textBaseline='middle';x.font='700 34px monospace';
+  x.fillText('SERIE  '+P.serial,30,52);x.font='700 30px monospace';const e=S_.enc;x.fillText('MENSAJE',30,112);x.font='700 40px monospace';x.fillText(e.join(' '),30,166);
+  x.font='600 22px Fredoka, sans-serif';x.fillStyle='#cfe';x.fillText('Abre el manual: tecla M  ·  ❚❚ → Manual',30,h-40)},640,300);st.draw();
+ signSprite(st,P.at[0],P.at[2]||3,P.at[1],5,2.35);
+ [['r','#ff4f4f'],['a','#4f8bff'],['v','#4fdc6a']].forEach(([k,c],i)=>{const lit=!!P.lights[k];const m=own(new T.MeshStandardMaterial({color:lit?C(c):C('#3a3a44'),emissive:lit?C(c):C('#000000'),emissiveIntensity:lit?1.4:0,roughness:.4}));
+  const s=outline(new T.Mesh(new T.SphereGeometry(.32,18,12),m),.03);s.position.set(P.lamps[0]+i*.9,P.lamps[2],P.lamps[1]);world.add(s);if(lit)glow(P.lamps[0]+i*.9,P.lamps[2],P.lamps[1]+.1,c,1.6,.7)})}
 
 /* ---------- animaciones con teclas: 1 a N según el personaje ---------- */
 const ANIMS={mole:[['greet','Saludar'],['scr','Rascarse'],['fall','Perder el equilibrio'],['bored','Aburrirse'],['sleep','Dormir']],
