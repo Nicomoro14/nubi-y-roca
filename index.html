@@ -280,9 +280,10 @@ body.playing #ctrls{display:none}
 <div class="hud" id="hudr"><div id="netmini"><span class="dot" id="netdot"></span><span id="nettxt"></span></div><button id="tomenu" aria-label="Pausa (Esc)" title="Pausa (Esc)">❚❚</button></div>
 <div class="hud" id="banner"></div>
 <div class="hud" id="ctrls"></div>
-<div id="pause" role="dialog" aria-modal="true" aria-labelledby="pauset"><div class="box"><div id="pzmain"><h2 id="pauset">Pausa</h2><p id="pausep"></p><div class="pzb"><button id="pzres">▶ Reanudar</button><button id="pzctl">Controles</button><button id="pzmenu">Salir al menú</button></div><p id="codepill" hidden>Código de sala: <b id="codetxt"></b> <button id="copycode">Copiar</button></p><div class="pzx"><button id="respawn">Reaparecer</button><button id="restart">↺ Reiniciar nivel</button><button id="prevw" aria-label="Mundo anterior">◂ Mundo</button><button id="nextw" aria-label="Mundo siguiente">Mundo ▸</button><button id="snd">Sonido: sí</button><button id="musb">Música: sí</button><button id="photob">📷 Modo foto</button><button id="gfxb">Gráficos: Alta</button></div></div><div id="pzctlv" hidden><h2>Controles</h2><div id="pzctls"></div><div class="pzb"><button id="pzback">◂ Volver</button></div></div></div></div>
+<div id="pause" role="dialog" aria-modal="true" aria-labelledby="pauset"><div class="box"><div id="pzmain"><h2 id="pauset">Pausa</h2><p id="pausep"></p><div class="pzb"><button id="pzres">▶ Reanudar</button><button id="pzctl">Controles</button><button id="pzmenu">Salir al menú</button></div><p id="codepill" hidden>Código de sala: <b id="codetxt"></b> <button id="copycode">Copiar</button></p><div class="pzx"><button id="respawn">Reaparecer</button><button id="restart">↺ Reiniciar nivel</button><button id="prevw" aria-label="Mundo anterior">◂ Mundo</button><button id="nextw" aria-label="Mundo siguiente">Mundo ▸</button><button id="snd">Sonido: sí</button><button id="musb">Música: sí</button><button id="fpsb">FPS: no</button><button id="photob">📷 Modo foto</button><button id="gfxb">Gráficos: Alta</button></div></div><div id="pzctlv" hidden><h2>Controles</h2><div id="pzctls"></div><div class="pzb"><button id="pzback">◂ Volver</button></div></div></div></div>
 <div id="divider"></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="fpsc" aria-hidden="true"></div>
 <div id="photobar"><span>Modo foto · arrastra para girar, rueda para acercar</span><button id="phwho">Cambiar personaje</button><button id="phname">Ocultar nombres</button><button id="phsave">📸 Guardar foto</button><button id="phexit">Salir</button></div>
 <div id="intro" aria-live="polite"><h2 id="introt"></h2><p id="introp"></p></div>
 
@@ -352,6 +353,7 @@ body.loc #xh1{left:25%}body.loc #xh2{left:75%}
 .kk{display:flex;gap:3px;flex-wrap:wrap}.xtr{margin-left:8px;font:800 12px Fredoka,Nunito,sans-serif;color:#fff;background:#d93a5a;border-radius:8px;padding:2px 7px;letter-spacing:1px}.lv .stars{display:block;color:#e0a91c;font-size:20px;letter-spacing:2px;margin-top:4px}.lv .mt2{display:block;font-size:12px;font-weight:700;opacity:.75;margin-top:2px}
 .hatrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:10px}.hat{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px;border:3px solid var(--ink);border-radius:16px;background:#fffaf0;cursor:pointer;font:inherit;color:var(--ink)}
 .hat .hp{height:34px;display:flex;align-items:center}.hat .hp canvas{image-rendering:pixelated}.hat small{font-size:12px;opacity:.75;text-align:center}.hat.sel{background:#ffd84d}.hat.lock{opacity:.55;cursor:not-allowed}.anh{margin:12px 0 4px;font:700 15px Fredoka,Nunito,sans-serif;color:#6b5aa6}.kr.anim{color:#6b5aa6}.kr.gest{color:#2f7d6b}.kn{grid-column:1/-1;margin:0;text-align:center;font-weight:700;opacity:.7}
+#fpsc{position:fixed;right:64px;top:20px;z-index:12;color:#fffaf0;font:700 13px Fredoka,Nunito,sans-serif;text-shadow:0 1px 3px rgb(21 18 28/.8);pointer-events:none;display:none}body.fps.playing #fpsc{display:block}
 #toast{position:fixed;left:50%;bottom:18%;transform:translateX(-50%) translateY(10px);z-index:12;background:rgb(21 18 28/.78);color:#fffaf0;font:700 18px Fredoka,Nunito,sans-serif;padding:8px 18px;border-radius:999px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 #photobar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:13;display:none;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;background:rgb(21 18 28/.7);padding:8px 10px;border-radius:18px;color:#fffaf0;font:700 14px Fredoka,Nunito,sans-serif;max-width:calc(100vw - 24px)}
@@ -618,7 +620,7 @@ const GFX={q:mobile?1:2,auto:0};try{const v=localStorage.getItem('nyr-gfx');if(v
 const GFXN=['Baja','Media','Alta'];
 const BLM={thr:.68,str:1,tint:new T.Vector3(1,1,1),set(Q){const t={torch:[.8,.9],pendant:[.82,.8],sun:[.95,.45],neon:[.7,1.1],skylight:[.93,.55],candle:[.78,.95],lava:[.76,1],crystal:[.7,1.1],lantern:[.74,1]}[Q.src]||[.82,.8];
  this.thr=t[0];this.str=t[1];const f=C(Q.fog||'#000000');this.tint.set(f.r*2+.55,f.g*2+.55,f.b*2+.55)}};
-function gfxPR(){return Math.min(devicePixelRatio||1,[.85,1.25,mobile?1.6:2][GFX.q])}
+function gfxPR(){return Math.min(devicePixelRatio||1,[.7,1,mobile?1.5:2][GFX.q])}
 R.setPixelRatio(gfxPR());
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;
 R.outputEncoding=T.sRGBEncoding;
@@ -1493,7 +1495,7 @@ function buildRoom(L){const R=roomT;level.anim=[];
   for(let a=0;a<8;a++){const r=new T.Mesh(new T.BoxGeometry(.18,.18,5),EM('#ffe8a0',1));r.position.set(cx+Math.cos(a/8*6.283)*3.6,H-2.2,cz+Math.sin(a/8*6.283)*3.6);r.rotation.y=-a/8*6.283;world.add(r)}
   spots.forEach((z,k)=>{if(k%2===0)addL(0,fl(0,z)+4,z,R.pl,1.2,16)})}
  PLS.forEach((l,k)=>{const s=lights[k];if(!s){l.intensity=0;return}l.position.set(s[0],s[1],s[2]);l.color.copy(C(s[3]));l.intensity=s[4];l.distance=s[5]});
- level.plBase=PLS.map(l=>l.intensity);
+ level.plBase=PLS.map(l=>l.intensity);setLights();
  if(R.src==='torch'||R.src==='candle'||R.src==='lava')level.anim.push(t=>PLS.forEach((l,k)=>{l.intensity=level.plBase[k]*(1+Math.sin(t*9+k*1.7)*.07+Math.sin(t*23+k*3.1)*.04)}));
 }
 const lavaT=ctex(64,(x,s)=>{const g=x.createLinearGradient(0,0,0,s);g.addColorStop(0,'#ffd04a');g.addColorStop(.5,'#ff5a1a');g.addColorStop(1,'#c22a00');x.fillStyle=g;x.fillRect(0,0,s,s);x.fillStyle='rgba(255,240,160,.6)';for(let i=0;i<10;i++){x.fillRect(Math.random()*s,Math.random()*s,3,10)}});
@@ -2009,9 +2011,12 @@ function fpCam(c,p,yw,pt){const bob=p.onGround&&Math.hypot(p.vel[0],p.vel[2])>.5
 function follow(c,pos,dt,dist=9,h=6,yw=camYaw){tv.set(pos[0]+Math.sin(yw)*dist,pos[1]+h,pos[2]+Math.cos(yw)*dist);c.position.lerp(tv,Math.min(1,dt*6));c.lookAt(pos[0],pos[1]+1,pos[2])}
 /* calidad automática: si el equipo va lento, baja resolución y luego sombras */
 let pfAcc=0,pfN=0,pfLvl=0,pfHold=0;
-function perf(ms){if(!playing||!(ms>0)||ms>400)return;pfAcc+=ms;pfN++;if(pfN<150)return;const avg=pfAcc/pfN;pfAcc=0;pfN=0;
+function perf(ms){if(!(ms>0)||ms>400)return;fpsShow(ms);if(!playing||PZ.on||PH.on)return;pfAcc+=ms;pfN++;if(pfN<90)return;const avg=pfAcc/pfN;pfAcc=0;pfN=0;
  if(pfHold>0){pfHold--;return}
- if(avg>34&&GFX.q>0){pfLvl++;pfHold=1;GFX.q--;GFX.auto++;applyGfx(false)}}
+ if(avg>21.5&&GFX.q>0){pfLvl++;pfHold=2;GFX.q--;GFX.auto++;applyGfx(false);setLights();toast('Bajé la calidad a '+GFXN[GFX.q]+' para que vaya más fluido')}}
+/* contador de FPS (se activa en la pausa) */
+var FPS={on:false,acc:0,n:0,t:0};try{FPS.on=localStorage.getItem('nyr-fps')==='1'}catch{}
+function fpsShow(ms){if(!FPS.on)return;FPS.acc+=ms;FPS.n++;const now=performance.now();if(now-FPS.t<500)return;FPS.t=now;const el=$('fpsc');if(el)el.textContent=Math.round(1000/(FPS.acc/FPS.n))+' FPS · '+GFXN[GFX.q];FPS.acc=0;FPS.n=0}
 /* ---------- pantalla de inicio: la imagen de portada; se pasa al menú al pulsar una tecla o tocar ---------- */
 const COV={el:$('cover'),on:true};
 
@@ -2323,7 +2328,9 @@ $('restart').onclick=()=>{buildLevel(S.lv);intro()};
 /* para probar: cambiar de mundo en cualquier momento */
 const goWorld=d=>{const n=S.lv+d;if(n<0||n>=LEVELS.length)return;S.lv=n;finished=false;$('win').classList.remove('on');buildLevel(S.lv);intro()};
 $('prevw').onclick=()=>goWorld(-1);$('nextw').onclick=()=>goWorld(1);
-function applyGfx(save=true){if(save){try{localStorage.setItem('nyr-gfx',GFX.q)}catch{}}
+/* las luces que sobran según la calidad se sacan del todo (no cuestan nada) */
+function setLights(){const mx=[2,4,6][GFX.q];PLS.forEach((l,k)=>{l.visible=k<mx&&l.intensity>0})}
+function applyGfx(save=true){setLights();if(save){try{localStorage.setItem('nyr-gfx',GFX.q)}catch{}}
  R.setPixelRatio(gfxPR());R.setSize(innerWidth,innerHeight,false);
  const sh=GFX.q>0;if(sun.castShadow!==sh){sun.castShadow=sh}const sm=GFX.q>1&&!mobile?2048:1024;if(sun.shadow.mapSize.x!==sm){sun.shadow.mapSize.set(sm,sm);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}sun.shadow.radius=GFX.q>1?3:2;
  moteGeo.setDrawRange(0,[MN/4|0,MN*.6|0,MN][GFX.q]);gfxLbl()}
@@ -2453,6 +2460,7 @@ function photoCam(){const p=PH.tgt||players[active];if(!p)return;const cx=p.pos[
  cam.position.set(cx+Math.sin(PH.ya)*cp*PH.d,cy+Math.sin(PH.pa)*PH.d,cz+Math.cos(PH.ya)*cp*PH.d);cam.lookAt(cx,cy,cz)}
 function photoSave(){try{const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='Nubi y Roca - foto.png';document.body.appendChild(a);a.click();a.remove();toast('Foto guardada')}catch{toast('No se pudo guardar la foto')}}
 
+$('fpsb').onclick=()=>{FPS.on=!FPS.on;try{localStorage.setItem('nyr-fps',FPS.on?'1':'0')}catch{}document.body.classList.toggle('fps',FPS.on);$('fpsb').textContent='FPS: '+(FPS.on?'sí':'no')};document.body.classList.toggle('fps',FPS.on);$('fpsb').textContent='FPS: '+(FPS.on?'sí':'no');
 $('musb').onclick=()=>{MUS.on=!MUS.on;try{localStorage.setItem('nyr-musica',MUS.on?'1':'0')}catch{}musLbl()};musLbl();
 $('photob').onclick=()=>photoEnter();
 $('phexit').onclick=()=>photoExit();$('phsave').onclick=()=>{PH.shot=true};
