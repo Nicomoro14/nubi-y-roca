@@ -579,6 +579,41 @@ const MAN_EYESEL=[
  ['Si el número de serie <b>termina en cifra</b>, el ojo verdadero es el de la <b>derecha</b>; si no, el de la <b>izquierda</b>.',c=>c.endD?'R':'L'],
  ['Si hay <b>dos o más</b> luces encendidas, el ojo verdadero es el de la <b>izquierda</b>; si no, el de la <b>derecha</b>.',c=>c.n>=2?'L':'R'],
  ['Si la suma de las cifras de la serie es <b>par</b>, el ojo verdadero es el de la <b>derecha</b>; si no, el de la <b>izquierda</b>.',c=>c.sum%2===0?'R':'L']];
+/* ---------- acertijos de piedra: secuencias, analogías y códigos (uno por puerta) ---------- */
+const SEQ_LISTS={num:['UNO','DOS','TRES','CUATRO','CINCO','SEIS','SIETE','OCHO','NUEVE','DIEZ'],dias:['LUNES','MARTES','MIERCOLES','JUEVES','VIERNES','SABADO','DOMINGO'],plan:['MERCURIO','VENUS','TIERRA','MARTE','JUPITER','SATURNO','URANO','NEPTUNO'],notas:['DO','RE','MI','FA','SOL','LA','SI'],arco:['ROJO','NARANJA','AMARILLO','VERDE','AZUL','AÑIL','VIOLETA']};
+const SEQ_CYC={dias:1,notas:1};
+const SEQ_FAMS=['ni','nd','nm','nf','ns','na','li','la','lw','lt','lm'];
+const SEQ_HINT={ni:'En la piedra hay dos secuencias mezcladas: sepárenlas.',nd:'Fíjense en cuánto cambia la diferencia entre un número y el siguiente.',nm:'Cada número sale del anterior con una multiplicación y algo más.',nf:'Cada número depende de los dos anteriores.',ns:'La respuesta no sale del número entero sino de sus cifras.',na:'Prueben qué le pasa al primer número para llegar al segundo: no siempre es una suma.',li:'Cuenten cuántas letras se salta cada paso.',la:'Hay dos secuencias de letras mezcladas: una avanza y otra retrocede.',lw:'Las letras son iniciales de una lista que todos conocen.',lt:'Los números de la piedra son coordenadas: busquen en qué tabla se cumplen los dos ejemplos.',lm:'Piensen en la posición de cada letra en el abecedario.'};
+const SEQ_F={sum:n=>(n/10|0)+n%10,prod:n=>(n/10|0)*(n%10),rev:n=>(n%10)*10+(n/10|0),dbl:n=>2*((n/10|0)+n%10)};
+function seqMake(fam,r,V){const ri=(a,b)=>a+Math.floor(r()*(b-a+1)),A=MAN_AB,dot=' · ';
+ for(let t=0;t<300;t++){let o=null;
+  if(fam==='ni'){const a=ri(1,20),d1=ri(2,7),b=ri(45,95),d2=-ri(3,9),s=[];for(let q=0;q<4;q++)s.push(a+q*d1,b+q*d2);const ans=a+4*d1;if(s.every(v=>v>=0&&v<100)&&ans<100)o={l:[s.join(dot)+dot+'?'],k:'n',ans}}
+  else if(fam==='nd'){let v=ri(1,12),d=ri(1,6);const e=ri(1,4),s=[v];for(let q=0;q<5;q++){v+=d;d+=e;s.push(v)}const ans=v+d;if(ans<100)o={l:[s.join(dot)+dot+'?'],k:'n',ans}}
+  else if(fam==='nm'){const m=ri(2,3),c=ri(-3,4);let v=ri(1,5);const s=[v];for(let q=0;q<3;q++){v=v*m+c;s.push(v)}const ans=v*m+c;if(c!==0&&s.every((x,q)=>q===0||x>s[q-1])&&ans<100)o={l:[s.join(dot)+dot+'?'],k:'n',ans}}
+  else if(fam==='nf'){const c=ri(0,2);let a=ri(1,5),b=ri(1,7);const s=[a,b];for(let q=0;q<4;q++){const n=a+b+c;s.push(n);a=b;b=n}const ans=a+b+c;if(ans<100&&s[1]!==s[0])o={l:[s.join(dot)+dot+'?'],k:'n',ans}}
+  else if(fam==='ns'){const f=manPick(r,Object.keys(SEQ_F)),F=SEQ_F[f],ns=manShuffle(r,[...Array(80).keys()].map(x=>x+12)).filter(n=>n%10!==0&&n%11!==0).slice(0,4),ans=F(ns[3]);
+   const alt=Object.keys(SEQ_F).filter(g2=>g2!==f).some(g2=>ns.slice(0,3).every(n=>SEQ_F[g2](n)===F(n)));
+   if(!alt&&ans<100)o={l:[ns.slice(0,3).map(n=>n+' → '+F(n)).join(dot),ns[3]+' → ?'],k:'n',ans}}
+  else if(fam==='na'){const c=ri(1,5),f=manPick(r,['sq+','sq-n','tri','lin','sq-']),F={'sq+':n=>n*n+c,'sq-n':n=>n*n-n,'tri':n=>n*(n+1)/2,'lin':n=>3*n+c,'sq-':n=>n*n-c}[f];
+   const ns=manShuffle(r,[2,3,4,5,6,7,8,9]).slice(0,4),ans=F(ns[3]);if(ans>=0&&ans<100&&ns.slice(0,3).every(n=>F(n)>=0&&F(n)<100))o={l:[ns.slice(0,3).map(n=>n+' → '+F(n)).join(dot),ns[3]+' → ?'],k:'n',ans}}
+  else if(fam==='li'){let p=ri(0,5);const st=ri(1,2),s=[p];for(let q=0;q<4;q++){p+=st+q;s.push(p)}const an=p+st+4;if(an<26)o={l:[s.map(x=>A[x]).join(dot)+dot+'?'],k:'l',ans:A[an]}}
+  else if(fam==='la'){const p=ri(0,5),sf=ri(1,3),qq=ri(20,25),sb=ri(1,3),s=[];for(let q=0;q<3;q++)s.push(A[p+q*sf],A[qq-q*sb]);if(p+3*sf<qq-3*sb)o={l:[s.join(dot)+dot+'?'],k:'l',ans:A[p+3*sf]}}
+  else if(fam==='lw'){const key=manPick(r,Object.keys(SEQ_LISTS)),Ls=SEQ_LISTS[key],cyc=!!SEQ_CYC[key],len=5,st=cyc?ri(0,Ls.length-1):ri(0,Ls.length-len-1),s=[];for(let q=0;q<len;q++)s.push(Ls[(st+q)%Ls.length][0]);
+   o={l:[s.join(dot)+dot+'?'],k:'l',ans:Ls[(st+len)%Ls.length][0]}}
+  else if(fam==='lt'){const tb=manPick(r,['A','B','C','D']),T_=V.tables[tb],cells=manShuffle(r,[...Array(30).keys()]).filter(q=>A.includes(T_[q])).slice(0,3);
+   const uniq=['A','B','C','D'].filter(t2=>cells.slice(0,2).every(q=>V.tables[t2][q]===T_[q])).length===1,crd=q=>{const row=Math.floor(q/6)+1,col=q%6+1;return V.colFirst?''+col+row:''+row+col};
+   if(uniq)o={l:[crd(cells[0])+' → '+T_[cells[0]]+dot+crd(cells[1])+' → '+T_[cells[1]],crd(cells[2])+' → ?'],k:'l',ans:T_[cells[2]],dec:['A','B','C','D'].filter(t2=>t2!==tb).map(t2=>V.tables[t2][cells[2]]).filter(ch=>A.includes(ch))}}
+  else if(fam==='lm'){const f=manPick(r,['mir','dbl','tri']),F={mir:p=>25-p,dbl:p=>2*p+1,tri:p=>3*p+2}[f],mx={mir:25,dbl:12,tri:7}[f],ps=manShuffle(r,[...Array(mx+1).keys()]).filter(p=>F(p)!==p&&F(p)<26).slice(0,4);
+   if(ps.length===4)o={l:[ps.slice(0,3).map(p=>A[p]+' → '+A[F(p)]).join(dot),A[ps[3]]+' → ?'],k:'l',ans:A[F(ps[3])]}}
+  if(o){o.fam=fam;return o}}
+ return{l:['2 · 4 · 6 · 8 · ?'],k:'n',ans:10,fam:'ni'}}
+/* qué botón confirma (0 izquierda, 1 medio, 2 derecha, mirando hacia la puerta) */
+const MAN_BTN=[
+ ['Si la serie tiene alguna <b>vocal</b>, el botón del <b>medio</b>; si no, el de la <b>izquierda</b>.',(c,cols)=>c.vowel?1:0],
+ ['Si la luz <b>azul</b> está apagada, el botón de la <b>derecha</b>; si no, el del <b>medio</b>.',(c,cols)=>!c.A?2:1],
+ ['El botón del <b>color de la primera luz encendida</b>, revisando roja, azul y verde en ese orden. Si no hay ninguna encendida, el botón <b>verde</b>.',(c,cols)=>cols.indexOf(c.R?'r':c.A?'a':'v')],
+ ['Si la suma de las cifras de la serie es <b>mayor que 15</b>, el botón de la <b>izquierda</b>; si no, el de la <b>derecha</b>.',(c,cols)=>c.sum>15?0:2],
+ ['Si la luz <b>verde</b> está encendida, el botón <b>rojo</b>; si no, el botón <b>verde</b>.',(c,cols)=>cols.indexOf(c.V?'r':'v')]];
 const MAN_RL=19;
 /* datos de cada puerta: serie, luces, palabra y la cifra de la mirada (cambian por mundo y por puerta) */
 function manRoomData(i,k){const r=manRng((i+1)*104729+k*7919+7),L=()=>manPick(r,'BCDFGHJKLMNPQRSTVWXZAEU'.split('')),D=()=>String(Math.floor(r()*10));
@@ -598,7 +633,7 @@ function manVariant(i){const r=manRng((i+1)*7919+13);const V={i};
  V.plate=Math.floor(r()*MAN_PLATE.length);V.trap=Math.floor(r()*MAN_TRAP.length);
  V.eyeD=Math.floor(r()*10);V.eyeR=Math.floor(r()*MAN_EYE.length);
  V.fill=manShuffle(r,MAN_FILL.map((_,k)=>k)).slice(0,2);
- V.eyeSel=Math.floor(r()*MAN_EYESEL.length);V.cell=manShuffle(r,[...Array(30).keys()]).find(q=>new Set(['A','B','C','D'].map(t=>V.tables[t][q])).size===4);if(V.cell===undefined)V.cell=0;
+ V.eyeSel=Math.floor(r()*MAN_EYESEL.length);V.btn=Math.floor(r()*MAN_BTN.length);V.cell=manShuffle(r,[...Array(30).keys()]).find(q=>new Set(['A','B','C','D'].map(t=>V.tables[t][q])).size===4);if(V.cell===undefined)V.cell=0;
  V.twist=r()<.5?{k:'swapT',c:manPick(r,['Q','X','Z','K','W']),t1:manPick(r,['A','B','C','D']),t2:null}:{k:'swapD'};if(V.twist.k==='swapT')V.twist.t2=manPick(r,['A','B','C','D'].filter(t=>t!==V.twist.t1));
  return V}
 function panelSolve(P,V){const c=manCtx(P),W=P.word;
@@ -1973,7 +2008,7 @@ function buildLevel(i){lvlStart=performance.now();
   const m=outline(boxMesh(b,[woodM,woodM,top,woodM,woodM,woodM],1),.05);world.add(m);
   const dx=d.x1-d.x0,dz=d.z1-d.z0,len=Math.hypot(dx,dz)+d.d;const rail=outline(new T.Mesh(new T.BoxGeometry(.18,.12,len),postM),.03);rail.rotation.y=Math.atan2(dx,dz);rail.position.set((d.x0+d.x1)/2,d.y-.75,(d.z0+d.z1)/2);world.add(rail);
   level.movers.push({...d,b,m,ph:0,x:d.x0,z:d.z0})});
- L.plates.forEach(p=>{const y=p.y||0,col=p.on?LINK[p.on]:'#d9d2ff',big=(p.need||1)>1;const mt=own(M(col,{emissive:C(col),emissiveIntensity:.05}));
+ L.plates.forEach(p=>{const y=p.y||0,col=p.col||(p.on?LINK[p.on]:'#d9d2ff'),big=(p.need||1)>1;const mt=own(M(col,{emissive:C(col),emissiveIntensity:.05}));
   const m=outline(new T.Mesh(big?new T.BoxGeometry(1.9,.16,1.9):new T.CylinderGeometry(.72,.72,.16,28),mt),.04);m.position.set(p.x,y+.1,p.z);m.receiveShadow=true;world.add(m);
   const rim=outline(new T.Mesh(big?new T.BoxGeometry(2.3,.1,2.3):new T.CylinderGeometry(.9,.95,.1,28),rimM),.03);rim.position.set(p.x,y+.05,p.z);rim.receiveShadow=true;world.add(rim);
   let needSt=null;if(big){needSt=signTex((x,w,h,c)=>{pill(x,w,h,'#fffaf0');bigText(x,(c|0)+' de '+p.need,w/2,h/2+4,56)});signSprite(needSt,p.x,y+1.6,p.z,1.6,.8);needSt.draw(0)}
@@ -2022,7 +2057,7 @@ function buildLevel(i){lvlStart=performance.now();
   level.pads.push({...d,y,vy:d.vy||13,top,ar,mt,coil,sq:0,zone:{min:[d.x-.75,y-.1,d.z-.75],max:[d.x+.75,y+.5,d.z+.75]}})});
  L.sums.forEach(d=>{const st=signTex((x,w,h,cur,ok)=>{pill(x,w,h,ok?'#b8f5c8':'#fffaf0');bigText(x,'suma '+cur+' / '+d.target,w/2,h/2+4,52)});const sp=signSprite(st,d.x,(d.y||0)+3,d.z,2.6,1.3);
   level.sums.push({...d,st,sp,cur:-1})});
- L.words.forEach(d=>{const st=signTex((x,w,h,txt,ok)=>{x.fillStyle=ok?'rgba(40,120,70,.85)':'rgba(21,18,28,.75)';x.beginPath();x.roundRect?x.roundRect(6,20,w-12,h-40,30):x.rect(6,20,w-12,h-40);x.fill();x.font='600 54px Fredoka, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fffaf0';x.fillText(txt||'',w/2,h/2+3)},420,128);const sp=d.flat?signPlane(st,d.x,(d.y||0)+2.6,d.z,2.4,.73):signSprite(st,d.x,(d.y||0)+2.6,d.z,2.4,.73);
+ L.words.forEach(d=>{const st=signTex((x,w,h,txt,ok)=>{x.fillStyle=ok?'rgba(40,120,70,.85)':'rgba(21,18,28,.75)';x.beginPath();x.roundRect?x.roundRect(6,20,w-12,h-40,30):x.rect(6,20,w-12,h-40);x.fill();x.font='600 54px Fredoka, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fffaf0';x.fillText(txt||'',w/2,h/2+3)},420,128);const sp=d.nosign?null:d.flat?signPlane(st,d.x,(d.y||0)+2.6,d.z,2.4,.73):signSprite(st,d.x,(d.y||0)+2.6,d.z,2.4,.73);
   if(d.clue){const c2=signTex((x,w,h)=>{pill(x,w,h,'#efe8ff');bigText(x,d.clue,w/2,h/2+3,Math.min(46,700/d.clue.length*1.6))},512,110);signSprite(c2,d.x,(d.y||0)+4.3,d.z,5,1.07);c2.draw()}
   level.words.push({...d,st,sp,txt:null})});
  L.slots.forEach(d=>{const y=d.y||0;const m=outline(new T.Mesh(new T.BoxGeometry(1.2,.12,1.2),M('#efe8ff')),.03);m.position.set(d.x,y+.06,d.z);world.add(m);
@@ -2263,19 +2298,19 @@ function updateWorld(dt){
  const cubeAt=(x,y,z)=>freeCubes.find(c=>Math.hypot(c.pos[0]-x,c.pos[2]-z)<.6&&Math.abs(c.pos[1]-y)<.35);
  level.slots.forEach(sl=>{const c=cubeAt(sl.x,sl.y+.12,sl.z);sl.letter=c&&c.kind==='letter'?c.ch:''});
  level.words.forEach(w=>{const sl=level.slots.filter(s=>s.w===w.id).sort((a,b)=>a.i-b.i);const txt=sl.map(s=>s.letter||'_').join(' ');const ok=sl.map(s=>s.letter).join('')===w.word;
-  if(ok)on[w.on]=1;if(txt!==w.txt||ok!==w.ok){if(ok&&!w.ok){sfx('door');emit(w.x,(w.y||0)+3,w.z,LINK[w.on],20,3,3,.8)}w.txt=txt;w.ok=ok;w.st.draw(txt,ok)}});
+  if(ok)on[w.on]=1;if(txt!==w.txt||ok!==w.ok){if(ok&&!w.ok&&!w.quiet){sfx('door');emit(w.x,(w.y||0)+3,w.z,LINK[w.on],20,3,3,.8)}w.txt=txt;w.ok=ok;w.st.draw(txt,ok&&!w.quiet)}});
  const sockOn={};level.sockets.forEach(so=>{const c=cubeAt(so.x,so.y+.14,so.z),f=!!(c&&c.kind===(so.kind||'gear'));if(f&&!so.full){sfx('on');emit(so.x,so.y+.5,so.z,LINK[so.on],12,2,2,.6)}so.full=f;
   so.mt.emissiveIntensity=f?.8:.05;sockOn[so.on]=(sockOn[so.on]??true)&&f});
  for(const c in sockOn)if(sockOn[c])on[c]=1;
  {const dg={};level.dv={};level.dials.forEach(d=>{(dg[d.g]=dg[d.g]||[]).push(d)});for(const g in dg){level.dv[g]=dg[g][0].v;const ok=dg[g][0].want!==undefined&&dg[g].every(d=>d.v===d.want);if(ok)on[dg[g][0].on||g]=1;
-  dg[g].forEach(d=>{const ok2=ok&&!d.faces,k=d.v+'|'+ok2;if(d.shown!==k){if(ok2&&d.shown&&!d.shown.endsWith('true'))emit(d.x,d.y+1.6,d.z,'#b8f5c8',10,2,2,.6);d.shown=k;d.st.draw(d.v,ok2)}d.spin=Math.max(0,d.spin-dt*5);const sc=.62*(1+d.spin*.18);d.sp.scale.set(sc,sc,1)})}}
+  dg[g].forEach(d=>{const ok2=ok&&!d.faces&&!d.quiet,k=d.v+'|'+ok2;if(d.shown!==k){if(ok2&&d.shown&&!d.shown.endsWith('true'))emit(d.x,d.y+1.6,d.z,'#b8f5c8',10,2,2,.6);d.shown=k;d.st.draw(d.v,ok2)}d.spin=Math.max(0,d.spin-dt*5);const sc=.62*(1+d.spin*.18);d.sp.scale.set(sc,sc,1)})}}
  level.sums.forEach(sm=>{const cur=level.plates.filter(p=>p.g===sm.g&&p.pressed).reduce((a,p)=>a+(p.val||0),0);const ok=cur===sm.target;if(ok)on[sm.on]=1;
   if(cur!==sm.cur){if(ok)sfx('door');sm.cur=cur;sm.st.draw(cur,ok)}});
  level.crates.forEach(c=>{if(c.dg&&level.dv[c.dg]!==undefined)c.dir=level.dv[c.dg]%4});
  traceLasers(on);
  level.receivers.forEach(r=>{r.mt.emissiveIntensity=r.lit?1:.05;r.eye.scale.setScalar(r.lit?1.25+Math.sin(time*12)*.08:1.15)});
  evalGates(on);
- stepRooms(on);
+ stepRooms(on,onZone);
  level.pads.forEach(pd=>{const act=!pd.on||!!on[pd.on];pd.mt.emissiveIntensity=act?.35+.2*Math.sin(time*5):.02;pd.sq=Math.max(0,pd.sq-dt*4);pd.top.position.y=pd.y+.5-pd.sq*.2+(act?Math.sin(time*6)*.015:0);if(pd.coil)pd.coil.scale.y=1-pd.sq*.55;pd.ar.position.y=pd.y+.85+(act?Math.sin(time*4)*.08:0);pd.ar.visible=act;
   if(!act)return;Object.values(players).forEach(p=>{if(p.vel[1]<=.1&&ov(foot({box:boxOf(p,p.c)}),pd.zone)){p.vel[1]=pd.dial?pd.vmin+(level.dv[pd.dial]||0)*pd.vstep:pd.vy;p.onGround=false;p.air=.3;pd.sq=1;sfx('jump2');emit(pd.x,pd.y+.3,pd.z,'#ffffff',10,2,1,.4,2)}})});
  stepCables(on);const prevOn=level.prevOn||{};for(const c in on)if(on[c]&&!prevOn[c])sparkOn(c);level.prevOn=Object.assign({},on);
@@ -3134,9 +3169,11 @@ function manTable(V,k){const t=V.tables[k];let h='<table class="mtab"><caption>T
 function manPages(V){const pg=[];
  pg.push(['Cómo usar este manual',`<p>Este es el manual del <b>mundo ${V.i+1}</b>. Cada mundo tiene sus propias reglas: no uses lo que aprendiste en otro.</p><p>Lo lee <b>un solo jugador</b>; el otro mira el <b>mural</b> de la sala y hace lo que se le dice.</p>
  <p>Antes del resto del mundo hay <b>10 puertas</b>, numeradas del I al X. Cada una tiene su mural con un <b>número de serie</b>, tres <b>luces</b> (roja, azul, verde) y, según la puerta, un <b>mensaje cifrado</b>. Los murales <b>no dicen qué hacer</b>: eso solo lo dice este manual. Las <b>reglas</b> son las mismas en las 10 puertas; los <b>datos</b> cambian en cada una.</p>
- <p>Al número de serie de cada mural le faltan <b>dos caracteres</b> (□). Están tallados en piedras en las paredes de la misma sala: los <b>puntos</b> de cada piedra dicen en qué lugar de la serie va (contando sin el guion).</p><p>Una puerta se abre cuando se cumple todo lo que pide a la vez (ver <i>La compuerta</i>). Una vez abierta, queda abierta.</p>
+ <p>Al número de serie de cada mural le faltan <b>dos caracteres</b> (□). Están tallados en piedras en las paredes de la misma sala: los <b>puntos</b> de cada piedra dicen en qué lugar de la serie va (contando sin el guion).</p><p>En cada sala también hay una <b>piedra con un acertijo</b> en la pared del fondo y <b>tres botones</b> junto a la puerta. <b>Ninguna puerta se abre sola</b>: cuando todo lo que pide esté listo, hay que pisar el botón correcto (ver <i>Los botones</i>). Una vez abierta, queda abierta.</p>
  <p class="mwarn">Las secciones con ✦ pueden no servir para todas las puertas. Léelas igual: alguna cambia una regla.</p>`]);
- pg.push(['Las 10 puertas','<p>Cada puerta pide una parte distinta de este manual:</p><ul>'+MAN_DOORS.map((d,q)=>'<li><b>'+MAN_ROMAN[q]+'</b> · '+d[1].replace('{r}',Math.floor(V.cell/6)+1).replace('{c}',V.cell%6+1)+'</li>').join('')+'</ul><p class="mwarn">Pisar una placa trampa traba la puerta durante 15 segundos.</p>']);
+ pg.push(['Las 10 puertas','<p>Cada puerta pide una parte distinta de este manual. <b>Además</b>, en todas hay que resolver el acertijo de piedra y confirmar con el botón correcto.</p><ul>'+MAN_DOORS.map((d,q)=>'<li><b>'+MAN_ROMAN[q]+'</b> · '+d[1].replace('{r}',Math.floor(V.cell/6)+1).replace('{c}',V.cell%6+1)+'</li>').join('')+'</ul><p class="mwarn">Pisar una placa trampa traba la puerta durante 15 segundos.</p>']);
+ pg.push(['El acertijo de piedra','<p>En la pared del fondo de cada sala hay una piedra con una <b>secuencia</b>, una <b>analogía</b> o un <b>código</b>. Hay que encontrar lo que va en el lugar del <b>?</b>.</p><ul><li>Si la respuesta es un <b>número</b>, va en las dos <b>ruedas de piedra</b>: mirando la piedra, la de la izquierda lleva las <b>decenas</b> y la de la derecha las <b>unidades</b> (el 7 es 0 y 7).</li><li>Si es una <b>letra</b>, pongan la caja de esa letra en la <b>casilla de piedra</b>.</li></ul><p>Algunas piedras usan las tablas de este manual: sus coordenadas se leen igual que los pares del mensaje (Paso 2).</p><p class="mwarn">Nada en la sala avisa si la respuesta está bien. Lo van a saber recién al pisar el botón.</p>']);
+ pg.push(['Los botones','<p>Junto a cada puerta hay <b>tres botones</b> de colores. Izquierda, medio y derecha se cuentan <b>mirando hacia la puerta</b>. Solo uno confirma:</p><p><b>'+MAN_BTN[V.btn][0]+'</b></p><p>Si pisan un botón equivocado, o el correcto cuando algo todavía no está listo, la puerta se <b>traba</b>: 15 segundos la primera vez y 15 más por cada error.</p>']);
  pg.push(['Paso 1 · Elegir la tabla','<p>Revisa las reglas <b>en orden</b> y usa la <b>primera</b> que se cumpla:</p><ol>'+V.conds.map(([k,t])=>'<li>Si '+MAN_COND[k][0]+' → <b>Tabla '+t+'</b>.</li>').join('')+'<li>En cualquier otro caso → <b>Tabla '+V.elseT+'</b>.</li></ol>']);
  pg.push(['Paso 2 · El desplazamiento','<p>Calcula el número <b>N</b>:</p><ol><li>'+MAN_BASE[V.base][0]+'</li>'+V.mods.map(k=>'<li>'+MAN_MOD[k][0]+'</li>').join('')+'<li>Si el resultado es negativo, súmale 26 las veces necesarias; si es 26 o más, réstale 26 hasta que quede entre 0 y 25.</li></ol>'+
   '<p>Para descifrar: cada par del mensaje es <b>'+(V.colFirst?'columna y fila':'fila y columna')+'</b> de la tabla elegida. A la letra que obtengas, <b>'+(V.back?'retrocédela':'avánzala')+' N lugares</b> en el abecedario (26 letras, sin Ñ). '+(V.back?'Antes de la A viene la Z.':'Después de la Z viene la A.')+'</p><p>Arma la palabra con las <b>cajas de letras</b> en las casillas numeradas. Sobran cajas.</p>']);
@@ -3144,7 +3181,7 @@ function manPages(V){const pg=[];
  pg.push(['Paso 3 · Las ruedas','<p>Las ruedas van de 0 a 9. Si una regla da más de 9, usa solo la <b>última cifra</b>; si da negativo, súmale 10.</p>'+V.dials.map((k,j)=>'<h4>Rueda '+V.dcol[j][0]+'</h4><p>Ponla en '+MAN_DIAL[k][0]+'.</p>').join('')+'<h4>Rueda blanca</h4><p>Ver <i>La mirada</i>.</p>']);
  pg.push(['La mirada','<p>En algunas salas hay bloques flotando que no forman nada… salvo desde un solo lugar.</p><ol><li>En el piso hay <b>dos marcas de ojo</b>. Solo una dice la verdad: '+MAN_EYESEL[V.eyeSel][0]+' (izquierda y derecha mirando hacia la puerta).</li><li>Párate justo encima de la marca verdadera y mira hacia el <b>ojo pintado</b> en la pared de enfrente.</li><li>Los bloques forman una <b>cifra</b>. A esa cifra, '+MAN_EYE[V.eyeR][0]+'.</li></ol><p>Ese es el número de la <b>rueda blanca</b> (si pasa de 9, usa la última cifra; si es negativo, súmale 10).</p><p class="mwarn">Desde cualquier otro lugar la cifra se ve deformada. No la adivinen de costado.</p>']);
  pg.push(['Paso 4 · Placas numeradas','<h4>La placa trampa</h4><p>'+MAN_TRAP[V.trap][0]+'</p><h4>La placa correcta</h4><p>Su número es '+MAN_PLATE[V.plate][0]+'. Si pasa de 4, usa 4; si es 0 o menos, usa 1. Si coincide con la trampa, usa la <b>siguiente</b> (después de la 4 viene la 1).</p><p>La correcta tiene que quedar <b>presionada</b> (personaje o caja) y la trampa <b>libre</b>.</p>']);
- pg.push(['La compuerta','<pre>TRAMPA ──[ NO ]──┐\nPALABRA ────────┤\nRUEDAS ─────────┼──[ Y ]──▶ PORTÓN\nPLACA CORRECTA ─┘</pre><p><b>Y</b>: todas sus entradas encendidas. <b>O</b>: alguna. <b>NO</b>: su entrada apagada. <b>SOLO 1</b>: exactamente una.</p><p>La lucecita sobre cada compuerta del piso dice si deja pasar la señal.</p>']);
+ pg.push(['La compuerta','<p>Así está conectada cada puerta por dentro (solo entra lo que esa puerta pide):</p><pre>TRAMPA ─────[ NO ]──┐\nPALABRA ────────────┤\nRUEDAS ─────────────┤\nPLACA CORRECTA ─────┼──[ Y ]──┐\nACERTIJO DE PIEDRA ─┘         │\nBOTÓN CORRECTO ───────────────┴──[ Y ]──▶ PUERTA</pre><p><b>Y</b>: todas sus entradas encendidas. <b>O</b>: alguna. <b>NO</b>: su entrada apagada. <b>SOLO 1</b>: exactamente una.</p><p>En las salas de las puertas estas conexiones están escondidas: nada se ilumina para avisar que una parte está bien. Más adelante, en el resto del mundo, las compuertas sí están en el piso y su lucecita dice si dejan pasar la señal.</p>']);
  pg.push(['✦ Apéndice de este mundo',V.twist.k==='swapT'?'<p>Si la serie contiene la letra <b>'+V.twist.c+'</b>, cuando el Paso 1 diga <b>Tabla '+V.twist.t1+'</b>, usa la <b>Tabla '+V.twist.t2+'</b>.</p>':'<p>Si la palabra descifrada tiene alguna <b>letra repetida</b>, <b>intercambia</b> los números de las dos ruedas.</p>']);
  V.fill.forEach(k=>pg.push(MAN_FILL[k]));return pg}
 const MAN={on:false,pg:0,pages:null,i:-1};
@@ -3171,28 +3208,36 @@ function expandRooms(L,i){if(L._rooms)return;L._rooms=true;L.ante=true;const V=m
  const zf=Math.max(...L.ground.map(b=>b.max[2])),N=MAN_DOORS.length,len=N*MAN_RL;L.spawn0=L.spawn;
  L.ground=[...L.ground,bx(0,zf+(len+.6)/2,14.4,len+.6,-1,1)];
  L.walls=[...L.walls,bx(-7.4,zf+(len+.6)/2,.4,len+.6,0,4.4),bx(7.4,zf+(len+.6)/2,.4,len+.6,0,4.4)];
- L.rooms=[];
+ L.rooms=[];const fams=manShuffle(manRng((i+1)*4243),SEQ_FAMS);
  for(let k=1;k<=N;k++){const zd=zf+.3+(N-k)*MAN_RL,Z=z=>z+zd+16,mv=q=>[q[0],Z(q[1])],c=s=>s+k,F=MAN_DOORS[k-1][2];
   L.walls.push(bx(-6.75,zd,10.5,.6,0,4.4),bx(6.75,zd,10.5,.6,0,4.4));L.doors.push({b:bx(0,zd,3,.6,0,4.4),on:c('pz')});
-  const P={...manRoomData(i,k),k,F,doorZ:zd,Z0:zd+16,at:mv(MAN_LAY.at),atY:MAN_LAY.at[2],lamps:[MAN_LAY.lamps[0],Z(MAN_LAY.lamps[1]),MAN_LAY.lamps[2]],badges:[]};
-  const S_=panelSolve(P,V);P.sol=S_;
-  [['pw','#ffcf3f'],['pd','#5aa9ff'],['pc','#5fd36a'],['pt','#ff4f4f'],['pq','#ff8fd0'],['pz','#ffffff']].forEach(([a,col])=>{LINK[c(a)]=col});
-  const ins=[];
+  const P={...manRoomData(i,k),k,F,doorZ:zd,Z0:zd+16,at:mv(MAN_LAY.at),atY:MAN_LAY.at[2],lamps:[MAN_LAY.lamps[0],Z(MAN_LAY.lamps[1]),MAN_LAY.lamps[2]],badges:[],need:[],trapCh:null};
+  const S_=panelSolve(P,V);P.sol=S_;LINK[c('pz')]='#ffffff';const STONE='#cdb38a';
+  /* lo que pide el manual en esta puerta (sin compuertas ni cables a la vista: no delatan nada) */
   if(F.letters){const W=P.word,sz=Z(MAN_LAY.slots.z);W.split('').forEach((ch,j)=>L.slots.push({x:(j-(W.length-1)/2)*1.4,z:sz,w:c('pw'),i:j}));
-   L.words.push({id:c('pw'),word:W,on:c('pw'),x:0,z:sz-.6,y:2.2,flat:true});
-   P.decoys=smartDecoys(P,V,S_,F.short?5:6,i*977+k*31+3);const lp=manShuffle(manRng(W.length*97+P.serial.charCodeAt(0)+i*13+k),MAN_LAY.letters.map(mv));[...W,...P.decoys].forEach((ch,j)=>{const q=lp[j%lp.length];L.crates.push({x:q[0],z:q[1],kind:'letter',ch})});ins.push(c('pw'))}
+   L.words.push({id:c('pw'),word:W,on:c('pw'),x:0,z:sz-.6,y:2.2,flat:true,quiet:1});
+   P.decoys=smartDecoys(P,V,S_,F.short?5:6,i*977+k*31+3);const lp=manShuffle(manRng(W.length*97+P.serial.charCodeAt(0)+i*13+k),MAN_LAY.letters.map(mv));[...W,...P.decoys].forEach((ch,j)=>{const q=lp[j%lp.length];L.crates.push({x:q[0],z:q[1],kind:'letter',ch})});P.need.push(c('pw'))}
   if(F.dials){const pos=MAN_LAY.dials.map(mv),want={n10:Math.floor(S_.sh/10),n1:S_.sh%10,a:S_.dA,b:S_.dB,e:S_.dE},col={n10:'#a0623a',n1:'#8ff0ff',a:V.dcol[0][1],b:V.dcol[1][1],e:'#ffffff'};
-   F.dials.forEach((d,j)=>L.dials.push({x:pos[j][0],z:pos[j][1],g:c('pd'),want:want[d],col:col[d],on:c('pd')}));ins.push(c('pd'))}
+   F.dials.forEach((d,j)=>L.dials.push({x:pos[j][0],z:pos[j][1],g:c('pd'),want:want[d],col:col[d],on:c('pd'),quiet:1}));P.need.push(c('pd'))}
   if(F.plates){const pos=MAN_LAY.plates.map(mv);pos.forEach((q,j)=>{const n=j+1;let on,lab;
-    if(F.plates==='cell'){const labs=manShuffle(manRng(i*53+k*7),['A','B','C','D'].map(t=>V.tables[t][V.cell]));lab=labs[j];on=lab===V.tables[S_.tb][V.cell]?c('pc'):c('pt')}else{lab=String(n);on=n===S_.plate?c('pc'):n===S_.trap?c('pt'):'px'+k+'_'+n;LINK[on]='#9a94b8'}
-    L.plates.push({x:q[0],z:q[1],on});P.badges.push([q[0],q[1],lab])});
-   L.crates.push({x:-3.5,z:Z(-1)});const g=mv(MAN_LAY.gate);L.gates.push({op:'not',in:[c('pt')],out:c('pq'),x:g[0]-1.6,z:g[1]});ins.push(c('pc'),c('pq'))}
-  if(F.eye){const side=MAN_EYESEL[V.eyeSel][1](manCtx(P)),L_=mv([-3.8,1.2]),R_=mv([3.8,1.2]);P.eyeSide=side;
+    if(F.plates==='cell'){const labs=manShuffle(manRng(i*53+k*7),['A','B','C','D'].map(t=>V.tables[t][V.cell]));lab=labs[j];on=lab===V.tables[S_.tb][V.cell]?c('pc'):c('pt')}else{lab=String(n);on=n===S_.plate?c('pc'):n===S_.trap?c('pt'):'px'+k+'_'+n}
+    L.plates.push({x:q[0],z:q[1],on,col:STONE});P.badges.push([q[0],q[1],lab])});
+   L.crates.push({x:-3.5,z:Z(-1)});P.need.push(c('pc'));P.trapCh=c('pt')}
+  if(F.eye){const side=MAN_EYESEL[V.eyeSel][1](manCtx(P)),L_=mv([-4.6,0]),R_=mv([4.6,0]);P.eyeSide=side;
    P.eyes=[{pos:L_,dir:1,digit:side==='L'?P.eyeD:P.eyeD2},{pos:R_,dir:-1,digit:side==='R'?P.eyeD:P.eyeD2}]}
-  const g=mv(MAN_LAY.gate);L.gates.push({op:'and',in:ins,out:c('pz'),x:g[0],z:g[1]});
+  /* el acertijo de piedra de esta puerta (secuencia, analogía o código) */
+  const Q=seqMake(fams[(k-1)%fams.length],manRng((i+1)*7907+k*613),V);P.seq=Q;
+  if(Q.k==='n'){const a=Q.ans;L.dials.push({x:3.4,z:Z(1.6),g:c('pg'),want:Math.floor(a/10),col:'#8d8373',on:c('ps'),quiet:1},{x:2.4,z:Z(1.6),g:c('pg'),want:a%10,col:'#8d8373',on:c('ps'),quiet:1})}
+  else{L.slots.push({x:2.9,z:Z(1.6),w:c('pk'),i:0});L.words.push({id:c('pk'),word:Q.ans,on:c('ps'),x:2.9,z:Z(1.6),y:0,quiet:1,nosign:1});
+   const dec=[...new Set([...(Q.dec||[]),...manShuffle(manRng(i*389+k),MAN_AB.split(''))])].filter(ch=>ch!==Q.ans).slice(0,3);
+   [Q.ans,...dec].forEach((ch,j)=>{const q=mv([[0.2,-0.8],[-1.4,0.3],[3.9,-1.3],[1.2,-1.6]][j]);L.crates.push({x:q[0],z:q[1],kind:'letter',ch})})}
+  P.need.push(c('ps'));
+  /* los tres botones junto a la puerta: solo uno confirma */
+  const cols=manShuffle(manRng(i*131+k*17),['r','a','v']);P.btnCols=cols;P.btnOk=MAN_BTN[V.btn][1](manCtx(P),cols);
+  P.btns=[[-4.7,-14.8],[-3.5,-14.8],[-2.3,-14.8]].map(mv);
   L.rooms.push(P)}
  const z1=L.rooms[0].doorZ;L.walls.push(bx(0,z1+18.8,15.2,.4,0,4.4));L.spawn={nubi:[-1.5,0,z1+17],roca:[1.5,0,z1+17]}}
-function buildRooms(L){if(!L.rooms)return;const V=L.manV;level.manV=V;level.roomOpen={};level.lockT={};level.anteOpen=false;
+function buildRooms(L){if(!L.rooms)return;const V=L.manV;level.manV=V;level.roomOpen={};level.lockT={};level.fails={};level.anteOpen=false;
  L.rooms.forEach(P=>{const S_=P.sol,F=P.F,k=P.k;
   const st=signTex((x,w,h)=>{const rr=manRng(P.serial.charCodeAt(0)*7+P.serial.charCodeAt(4)+k);
    x.fillStyle='#6b5a48';x.fillRect(0,0,w,h);
@@ -3219,14 +3264,31 @@ function buildRooms(L){if(!L.rooms)return;const V=L.manV;level.manV=V;level.room
      x.fillStyle='#5a6e2b';for(let q=0;q<10;q++){x.beginPath();x.arc(w-12-rs()*30,h-10-rs()*16,3+rs()*6,0,7);x.fill()}},160,160);tx.draw();
     const side=j===0?1:-1,zz=P.Z0-2.5-rs()*10.5,yy=2.35+rs()*.5;signPlane(tx,side*7.15,yy,zz,.7,.7,side>0?-Math.PI/2:Math.PI/2)})}
   P.badges.forEach(([bx_,bz,n])=>{const b=signTex((x,w,h)=>{x.fillStyle='rgba(21,18,28,.85)';x.beginPath();x.arc(w/2,h/2,w/2-6,0,7);x.fill();x.fillStyle='#fffaf0';x.font='600 74px Fredoka, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(String(n),w/2,h/2+5)},128,128);b.draw();signPlane(b,-6.9,1.3,bz,.6,.6,Math.PI/2)});
+  {const Q=P.seq,rs=manRng(P.serial.charCodeAt(2)*17+k*5);const tx=signTex((x,w,h)=>{x.fillStyle='#7d7262';x.beginPath();x.roundRect?x.roundRect(4,4,w-8,h-8,26):x.rect(4,4,w-8,h-8);x.fill();
+    for(let q=0;q<60;q++){x.fillStyle=`rgba(${50+rs()*70|0},${45+rs()*60|0},${35+rs()*50|0},.22)`;x.beginPath();x.arc(10+rs()*(w-20),10+rs()*(h-20),3+rs()*18,0,7);x.fill()}
+    x.strokeStyle='rgba(30,22,14,.55)';x.lineWidth=5;x.strokeRect(22,22,w-44,h-44);x.textAlign='center';x.textBaseline='middle';
+    Q.l.forEach((ln,j)=>{let sz=64;x.font='700 '+sz+'px Fredoka, sans-serif';while(x.measureText(ln).width>w-90&&sz>22){sz-=2;x.font='700 '+sz+'px Fredoka, sans-serif'}
+     const yy=h/2+(j-(Q.l.length-1)/2)*sz*1.3;x.fillStyle='rgba(255,255,255,.18)';x.fillText(ln,w/2+2,yy+2);x.fillStyle='#231a10';x.fillText(ln,w/2,yy)});
+    x.strokeStyle='rgba(40,28,16,.5)';x.lineWidth=2;for(let q=0;q<3;q++){let cx=30+rs()*(w-60),cy=20+rs()*(h-40);x.beginPath();x.moveTo(cx,cy);for(let s=0;s<5;s++){cx+=rs()*24-12;cy+=6+rs()*10;x.lineTo(cx,cy)}x.stroke()}
+    x.fillStyle='#5a6e2b';for(let q=0;q<18;q++){x.beginPath();x.arc(14+rs()*40,h-14-rs()*24,3+rs()*7,0,7);x.fill()}},768,360);tx.draw();
+   signPlane(tx,4.4,2.45,P.Z0+2.5,4.4,2.06,Math.PI)}
+  P.btnObjs=P.btns.map(([bx_,bz],j)=>{const col={r:'#ff4f4f',a:'#4f8bff',v:'#4fdc6a'}[P.btnCols[j]];
+   const ped=outline(new T.Mesh(new T.CylinderGeometry(.55,.65,.28,20),own(M('#6b5f50'))),.04);ped.position.set(bx_,.14,bz);world.add(ped);
+   const mt=own(M(col,{emissive:C(col),emissiveIntensity:.15}));const cap=outline(new T.Mesh(new T.CylinderGeometry(.4,.4,.16,20),mt),.03);cap.position.set(bx_,.32,bz);world.add(cap);
+   return{x:bx_,z:bz,cap,mt,prev:true,zone:{min:[bx_-.5,-.1,bz-.5],max:[bx_+.5,.8,bz+.5]}}});
   [['r','#ff4f4f'],['a','#4f8bff'],['v','#4fdc6a']].forEach(([q,col],j)=>{const lit=!!P.lights[q];const m=own(new T.MeshStandardMaterial({color:lit?C(col):C('#3a3a44'),emissive:lit?C(col):C('#000000'),emissiveIntensity:lit?1.4:0,roughness:.4}));
    const s=outline(new T.Mesh(new T.SphereGeometry(.32,18,12),m),.03);s.position.set(P.lamps[0]+j*.9,P.lamps[2],P.lamps[1]);world.add(s);if(lit)glow(P.lamps[0]+j*.9,P.lamps[2],P.lamps[1]+.1,col,1.6,.7)})})}
 /* abrir puertas (y que queden abiertas), y trabarlas si pisan una trampa */
-function stepRooms(on){const L=level&&level.L;if(!L||!L.rooms)return;const now=performance.now()/1000,ps=Object.values(players);
- L.rooms.forEach(P=>{const k=P.k,z='pz'+k;
-  if(!level.roomOpen[k]&&on['pt'+k]&&!(level.lockT[k]>now)){level.lockT[k]=now+15;toast('¡Trampa! La puerta '+k+' se trabó 15 segundos');sfx('off')}
-  if(!level.roomOpen[k]&&level.lockT[k]>now)on[z]=0;
-  if(on[z]||ps.some(p=>p.pos[2]<P.doorZ-.5))level.roomOpen[k]=true;
+function stepRooms(on,onZone){const L=level&&level.L;if(!L||!L.rooms)return;const now=performance.now()/1000,ps=Object.values(players);
+ L.rooms.forEach(P=>{const k=P.k,z='pz'+k,R=MAN_ROMAN[k-1];
+  const ready=P.need.every(ch=>on[ch])&&!(P.trapCh&&on[P.trapCh]);
+  (P.btnObjs||[]).forEach((b,j)=>{const pr=onZone(b.zone).length>0;
+   if(pr&&!b.prev&&!level.roomOpen[k]){
+    if(level.lockT[k]>now){toast('La puerta '+R+' sigue trabada ('+Math.ceil(level.lockT[k]-now)+' s)');sfx('off')}
+    else if(j===P.btnOk&&ready){level.roomOpen[k]=true;sfx('door');emit(b.x,.6,b.z,'#b8f5c8',24,2.5,3,.8);toast('¡Se abrió la puerta '+R+'!')}
+    else{level.fails[k]=(level.fails[k]||0)+1;const t=Math.min(90,15*level.fails[k]);level.lockT[k]=now+t;toast('La puerta '+R+' no aceptó: queda trabada '+t+' segundos');sfx('off');shake=Math.max(shake,.25);emit(b.x,.6,b.z,'#ff4f4f',18,2,2.5,.7)}}
+   b.prev=pr;b.cap.position.y=pr?.24:.32;b.mt.emissiveIntensity=level.lockT[k]>now&&!level.roomOpen[k]?.05:pr?.9:.15});
+  if(ps.some(p=>p.pos[2]<P.doorZ-.5))level.roomOpen[k]=true;
   if(level.roomOpen[k])on[z]=1});
  level.anteOpen=!!level.roomOpen[L.rooms.length]}
 /* reaparecer en la primera puerta que falta abrir */
@@ -3263,7 +3325,7 @@ function hintList(){const L=level&&level.L;if(!L||!L.rooms)return['Las lucecitas
  const pl0=Math.min(4,Math.max(1,MAN_PLATE[V.plate][1](c,W))),clash=pl0===S_.trap;
  const H={gen:'El mural no dice qué hacer. En el manual, la página «Las 10 puertas» dice qué pide la puerta '+MAN_ROMAN[k-1]+' y qué pasos usa. Léanlos en orden y no se salten las páginas con ✦.',
   table:about+(twistT?' Ojo: una página con ✦ cambia lo que diga el Paso 1 en esta puerta.':''),
-  traps:'Las placas equivocadas son trampas y traban la puerta un rato. Piensen antes de pisar.',
+  traps:'Pisar una placa no abre nada por sí solo: lo que cuenta es qué placa está presionada cuando confirman.',
   n:'En el Paso 2, de las reglas que cambian N, en esta puerta '+(mods===0?'no se cumple ninguna':mods===1?'se cumple una':'se cumplen las dos')+'. Las cifras de la serie se suman de una en una.',
   n10:'N nunca pasa de 25, así que una de las dos ruedas tiene muy pocas opciones.',
   read:(V.colFirst?'Cada par del mensaje se lee al revés de lo que uno esperaría.':'Cada par del mensaje se lee como en un tablero: primero el renglón.')+' Y después de la tabla todavía falta mover cada letra: fíjense hacia qué lado.',
@@ -3274,8 +3336,10 @@ function hintList(){const L=level&&level.L;if(!L||!L.rooms)return['Las lucecitas
   dials:swapD?'El apéndice de este mundo sí cambia algo en las ruedas de esta puerta.':over?'Al menos una rueda les va a dar un número que no cabe en ella: el manual dice qué hacer en ese caso.':'Las ruedas de colores salen de la serie y de la palabra: háganlas después de tener la palabra.',
   eye:'Hay dos ojos en el piso y no los dos dicen la verdad. Desde un solo punto del piso los bloques forman algo.'+(V.eyeR===0?' Esta vez lo que vean se usa tal cual.':' Lo que vean todavía no es la respuesta: el manual le hace una cuenta.'),
   plates:clash?'En esta puerta, la regla de la placa correcta choca con otra cosa. Lean hasta la última línea del Paso 4.':'La placa trampa está '+(S_.trap===1||S_.trap===4?'en una punta':'en el medio')+' de la fila de placas. Y no hace falta que un personaje se quede parado encima de la buena.',
-  gate:'Si creen que está todo y la puerta no se abre, la lucecita apagada sobre las compuertas del piso dice qué parte falla.'};
- const order={1:['gen','serie','table','cell','traps','gate'],2:['gen','serie','n','n10','gate'],3:['gen','serie','table','n','read','word','gate'],4:['gen','serie','noword','table','n','read','word','dials','gate'],5:['gen','serie','eye','gate'],6:['gen','serie','noword','table','n','read','word','plates','gate'],7:['gen','serie','table','n','read','word','gate'],8:['gen','serie','table','n','read','word','dials','gate'],9:['gen','serie','table','n','read','word','dials','plates','gate'],10:['gen','serie','table','n','read','word','eye','dials','plates','gate']}[k]||['gen','gate'];
+  seq:SEQ_HINT[P.seq.fam]||'Miren la piedra del fondo con calma.',
+  btn:'Nada se abre solo: hay que confirmar con un botón, y el manual dice cuál según los datos de esta puerta.',
+  gate:'Si la puerta no aceptó, o el botón no era ese, o alguna parte no estaba lista. Revisen primero la última que hicieron.'};
+ const order={1:['gen','serie','table','cell','traps','seq','btn','gate'],2:['gen','serie','n','n10','seq','btn','gate'],3:['gen','serie','table','n','read','word','seq','btn','gate'],4:['gen','serie','noword','table','n','read','word','dials','seq','btn','gate'],5:['gen','serie','eye','seq','btn','gate'],6:['gen','serie','noword','table','n','read','word','plates','seq','btn','gate'],7:['gen','serie','table','n','read','word','seq','btn','gate'],8:['gen','serie','table','n','read','word','dials','seq','btn','gate'],9:['gen','serie','table','n','read','word','dials','plates','seq','btn','gate'],10:['gen','serie','table','n','read','word','eye','dials','plates','seq','btn','gate']}[k]||['gen','seq','btn','gate'];
  return order.map(q=>H[q])}
 $('pzhint').onclick=()=>{if(!level)return;const hk=(roomHere()||{}).k||'out';if(level.hintKey!==hk){level.hintKey=hk;level.hintN=0}const L_=hintList();level.hintN=Math.min((level.hintN||0)+1,L_.length);const t=$('hinttxt');
  t.hidden=false;t.innerHTML=L_.slice(0,level.hintN).map((h,k)=>'<b>Pista '+(k+1)+':</b> '+h).join('<br>')+(level.hintN>=L_.length?'<br><i>No hay más pistas.</i>':'');sfx('on');requestAnimationFrame(()=>{const b=document.querySelector('#pause .box');if(b)dirtify(b)})};
