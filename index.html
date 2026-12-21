@@ -554,7 +554,31 @@ const MAN_FILL=[
  ['✦ Símbolos del portón','<p>Si sobre el portón ves un <b>triángulo</b>, el portón necesita además que ambos personajes estén dentro de la sala. Si ves un <b>círculo</b>, no hace falta nada más.</p><p>Si no ves ningún símbolo, ignora esta sección.</p>'],
  ['✦ Luces que parpadean','<p>Una luz que parpadea cuenta como <b>encendida</b> para las ruedas y como <b>apagada</b> para elegir la tabla.</p><p>Si ninguna parpadea, esta sección no cambia nada.</p>']];
 const MAN_EYE=[['usa esa cifra tal cual',(c,d)=>d],['súmale la cantidad de luces <b>encendidas</b>',(c,d)=>d+c.n],['réstale la <b>primera cifra</b> de la serie',(c,d)=>d-c.dig[0]],['multiplícala por 3',(c,d)=>d*3],['súmale la cantidad de <b>letras</b> de la serie',(c,d)=>d+c.lets.length]];
-const MAN_WORDS=['FAROL','PUENTE','NIEVE','BRUJA','CAMINO','LLAVE','TRUENO','PLUMA','VOLCAN','JARDIN','CUEVA','ESPEJO','TORRE','BOSQUE','CORONA','PIRATA','GRANJA','MOLINO'];
+/* palabras de las puertas, cada una con su adivinanza (para las pistas indirectas) */
+const MAN_RIDDLE={SOL:'calienta de día',MAR:'tiene olas',PEZ:'vive en el agua y tiene aletas',OSO:'es grande, peludo y le gusta la miel',RIO:'corre hasta el mar',LUZ:'se apaga con un interruptor',PAN:'sale del horno por la mañana',OJO:'sirve para ver',AVE:'vuela y pone huevos',REY:'lleva corona',UVA:'crece en racimos',ORO:'brilla y vale mucho',RED:'sirve para pescar',SAL:'se le echa a la comida',VOZ:'sale cuando hablas',PIE:'tiene cinco dedos y camina',
+ FAROL:'alumbra una calle de noche',PUENTE:'sirve para cruzar un río',NIEVE:'cae del cielo cuando hace mucho frío',BRUJA:'vuela en escoba',CAMINO:'lleva de un lugar a otro',LLAVE:'abre una cerradura',TRUENO:'se oye después del relámpago',PLUMA:'tienen los pájaros',VOLCAN:'es una montaña que escupe fuego',JARDIN:'tiene flores junto a una casa',CUEVA:'es un hueco grande dentro de la roca',ESPEJO:'te devuelve tu reflejo',TORRE:'es la parte más alta de un castillo',BOSQUE:'son muchos árboles juntos',CORONA:'lleva un rey en la cabeza',PIRATA:'navega buscando tesoros',GRANJA:'tiene vacas y gallinas',MOLINO:'gira con el viento',
+ LUNA:'sale de noche y cambia de forma',NUBE:'flota en el cielo y a veces llueve',ROCA:'es muy dura y pesada',FUEGO:'quema y da calor',ARENA:'abunda en la playa',BARCO:'flota y navega',LAGO:'es agua quieta rodeada de tierra',SELVA:'es un bosque húmedo lleno de monos',TIGRE:'es un gato enorme con rayas',RATON:'es pequeño y le gusta el queso',QUESO:'tiene agujeros y le encanta a Miga',GATO:'maúlla',PLAYA:'tiene arena y olas',ISLA:'está rodeada de agua',CIELO:'está arriba y es azul de día',LLUVIA:'cae de las nubes',VIENTO:'mueve las hojas sin que lo veas',TIERRA:'es donde vive Terrón',HOJA:'cae de los árboles en otoño',FLOR:'huele bien y la visitan las abejas',ABEJA:'hace miel',DRAGON:'escupe fuego en los cuentos',TESORO:'buscan los piratas',ESCUDO:'protege de los golpes',ESPADA:'usa un caballero',VELA:'da luz y se derrite',FARO:'guía a los barcos de noche',MAPA:'muestra el camino',CUERDA:'sirve para atar o trepar',LIBRO:'tiene páginas para leer',SOMBRA:'te sigue cuando hay sol'};
+const MAN_W3=Object.keys(MAN_RIDDLE).filter(w=>w.length===3),MAN_WL=Object.keys(MAN_RIDDLE).filter(w=>w.length>=4&&w.length<=6);
+/* lo que pide cada una de las 10 puertas (y qué parte del manual usa) */
+const MAN_DOORS=[
+ ['La tabla','pisen la placa con la letra de la tabla que toca (Paso 1). Las otras tres placas son trampas.',{plates:'table'}],
+ ['El número N','pongan N en las ruedas: la morada son las decenas y la dorada las unidades (Paso 2).',{dials:['n10','n1']}],
+ ['Palabra corta','descifren el mensaje y armen la palabra con las cajas (Pasos 1 y 2 y las tablas).',{msg:1,letters:1,short:1}],
+ ['Las ruedas','la palabra ya está escrita en el mural; giren las ruedas de colores (Paso 3).',{clear:1,dials:['a','b']}],
+ ['La mirada','busquen la cifra que forman los bloques flotantes y pongan la rueda blanca (La mirada).',{eye:1,dials:['e']}],
+ ['Las placas','la palabra está en el mural; dejen presionada la placa correcta y libre la trampa (Paso 4).',{clear:1,plates:'num'}],
+ ['Palabra larga','descifren el mensaje completo.',{msg:1,letters:1}],
+ ['Palabra y ruedas','descifren la palabra y después giren las ruedas de colores.',{msg:1,letters:1,dials:['a','b']}],
+ ['Palabra, ruedas y placas','todo lo anterior junto, menos la mirada.',{msg:1,letters:1,dials:['a','b'],plates:'num'}],
+ ['La última puerta','la palabra, las tres ruedas (con la mirada) y las placas.',{msg:1,letters:1,dials:['a','b','e'],plates:'num',eye:1}]];
+const MAN_RL=19;
+/* datos de cada puerta: serie, luces, palabra y la cifra de la mirada (cambian por mundo y por puerta) */
+function manRoomData(i,k){const r=manRng((i+1)*104729+k*7919+7),L=()=>manPick(r,'BCDFGHJKLMNPQRSTVWXZAEU'.split('')),D=()=>String(Math.floor(r()*10));
+ const pat=manPick(r,['LDL-DLD','DLL-DDL','LDD-LDL','DLD-LLD','LLD-DLD']);const serial=pat.split('').map(ch=>ch==='L'?L():ch==='D'?D():ch).join('');
+ const F=MAN_DOORS[k-1][2],wl=manShuffle(manRng((i+1)*31337),MAN_WL),w3=manShuffle(manRng((i+1)*271),MAN_W3);
+ const word=F.short?w3[k%w3.length]:wl[(k*3)%wl.length],pool=MAN_AB.split('').filter(c=>!word.includes(c));
+ return{serial,lights:{r:r()<.5?1:0,a:r()<.5?1:0,v:r()<.5?1:0},word,decoys:manShuffle(r,pool).slice(0,F.short?4:5),eyeD:Math.floor(r()*10)}}
+
 /* crea el manual (reglas) y el panel de un mundo */
 function manVariant(i){const r=manRng((i+1)*7919+13);const V={i};
  V.tables={};['A','B','C','D'].forEach(k=>{V.tables[k]=manShuffle(r,[...MAN_AB,'·','#','*','+'])});
@@ -574,13 +598,8 @@ function panelSolve(P,V){const c=manCtx(P),W=P.word;
  const T_=V.tables[tb],enc=[...W].map(ch=>{const k0=MAN_AB.indexOf(ch),cc=MAN_AB[((V.back?k0+N:k0-N)%26+26)%26],k=T_.indexOf(cc),row=Math.floor(k/6)+1,col=k%6+1;return V.colFirst?''+col+row:''+row+col});
  let d=V.dials.map(k=>m10(MAN_DIAL[k][1](c,W,N)));if(V.twist.k==='swapD'&&new Set(W).size<W.length)d=[d[1],d[0]];
  let plate=Math.min(4,Math.max(1,MAN_PLATE[V.plate][1](c,W)));const trap=MAN_TRAP[V.trap][1](c);if(plate===trap)plate=plate%4+1;
- const dE=m10(MAN_EYE[V.eyeR][1](c,V.eyeD));
+ const dE=m10(MAN_EYE[V.eyeR][1](c,P.eyeD??V.eyeD));
  return{tb,sh:N,enc,dA:d[0],dB:d[1],dE,plate,trap}}
-/* el panel de cada mundo: serie, luces y palabra salen del número de mundo */
-function manPanelData(i){const r=manRng((i+1)*104729+7),L=()=>manPick(r,'BCDFGHJKLMNPQRSTVWXZAEU'.split('')),D=()=>String(Math.floor(r()*10));
- const pat=manPick(r,['LDL-DLD','DLL-DDL','LDD-LDL','DLD-LLD','LLD-DLD']);const serial=pat.split('').map(ch=>ch==='L'?L():ch==='D'?D():ch).join('');
- const word=MAN_WORDS[i%MAN_WORDS.length],pool=MAN_AB.split('').filter(c=>!word.includes(c));
- return{serial,lights:{r:r()<.5?1:0,a:r()<.5?1:0,v:r()<.5?1:0},word,decoys:manShuffle(r,pool).slice(0,5)}}
 const MAN_LAY={letters:[[-2,-2.5],[0,-3],[2.5,-5],[-1,-5.5],[1,-7.5],[-3,-8],[3,-9.5],[-1.5,-10],[0.8,-11],[3.2,-3],[-3.4,-5.2]],
  slots:{x:0,z:-13.2},dials:[[5.6,-7],[5.6,-10],[5.6,-4]],eye:[3.8,1.2],plates:[[-5.6,-3],[-5.6,-6.2],[-5.6,-9.4],[-5.6,-12.6]],gate:[5,-14.5],at:[-4.3,-15.55,3.2],lamps:[2.6,-15.55,3.4]};
 const SEG7=['abcdef','bc','abged','abgcd','fgbc','afgcd','afgedc','abc','abcdefg','abcdfg'];
@@ -762,12 +781,7 @@ const LEVELS=[
   spawn:{nubi:[-1.5,0,1],roca:[1.5,0,1]},
   ground:[bx(0,-11,14,30,-1,1),bx(-3,-30,1.2,1.2,-1,1.6),bx(0,-32.4,1.2,1.2,-1,2.4),bx(3,-34.8,1.2,1.2,-1,3.2),bx(0,-39,10,4,-1,3.2)],
   walls:[bx(-7.2,-11,.4,30,0,1),bx(7.2,-11,.4,30,0,1),bx(-4.25,-16,5.5,.6,0,4.4),bx(4.25,-16,5.5,.6,0,4.4),bx(-5.2,-39,.4,4,2.2,1),bx(5.2,-39,.4,4,2.2,1)],
-  doors:[{b:bx(0,-16,3,.6,0,4.4),on:'pz'}],
   crates:[{x:-3.5,z:-1}],
-  panel:{doorZ:-16,serial:'K4T-9B2',lights:{r:1,a:0,v:1},word:'CUEVA',decoys:['R','O','N','T','L'],
-   letters:[[-2,-2.5],[0,-3],[2.5,-5],[-1,-5.5],[1,-7.5],[-3,-8],[3,-9.5],[-1.5,-10],[0.8,-11],[3.2,-3]],
-   slots:{x:0,z:-13.2},dials:[[5.6,-7],[5.6,-10],[5.6,-4]],eye:[3.8,1.2],plates:[[-5.6,-3],[-5.6,-6.2],[-5.6,-9.4],[-5.6,-12.6]],gate:[5,-14.5],
-   at:[-4.3,-15.55,3.2],lamps:[2.6,-15.55,3.4]},
   cps:[{z:-16.6,y:0,p:[0,0,-18]}],
   goal:bx(0,-40,4,2,2.2,2)},
  {name:'12 · La madriguera',dif:5,room:10,
@@ -1879,7 +1893,7 @@ let powCount={sn:0,gp:0},remSeen={sn:-1,gp:-1};
 function mkPlayer(ch,sk,nmx,hx){sk=skinOk(sk)?sk:S.skins[ch];const c=CH[ch];const name=nmx===undefined?nameFor(ch):(nmx||'');const hat=hx===undefined?(hatOk(HATSEL[ch])?HATSEL[ch]:'none'):hx;const mesh=makeChar(sk,ch,name,hat);mesh.traverse(o=>o.layers.set(LAY[ch]||1));mesh.userData.shp.layers.set(0);scene.add(mesh);
  return{ch,sk,nm:name,hat,c,pos:[0,0,0],vel:[0,0,0],onGround:false,jumps:0,mesh,face:0,walk:0,cpi:-1,sq:0,air:0,push:0,pound:false,cool:0,sneezeT:0}}
 function ppos(p,sp){p.pos=[...sp];p.vel=[0,0,0];p.jumps=0;p.pound=false}
-function spawnOf(p){const cp=p.cpi>=0&&level.cps[p.cpi];return cp?[cp.p[0]+(p.ch==='nubi'?-1.5:1.5),cp.p[1],cp.p[2]]:[...level.L.spawn[p.ch]]}
+function spawnOf(p){const cp=p.cpi>=0&&level.cps[p.cpi];if(cp)return[cp.p[0]+(p.ch==='nubi'?-1.5:1.5),cp.p[1],cp.p[2]];const rs=roomSpawn(p);return rs||[...level.L.spawn[p.ch]]}
 function respawn(p,fell){ppos(p,fell&&p.safe?[p.safe[0],p.safe[1]+.05,p.safe[2]]:spawnOf(p));if(fell){voice(p,'ay');fallReact(p)}emit(p.pos[0],p.pos[1]+.6,p.pos[2],p.ch==='nubi'?'#cfe9ff':'#ffb27a',16,2,2,.7)}
 function crBox(cr){const b=cr.box;b.min[0]=cr.pos[0]-cr.w/2;b.min[1]=cr.pos[1];b.min[2]=cr.pos[2]-cr.d/2;b.max[0]=cr.pos[0]+cr.w/2;b.max[1]=cr.pos[1]+cr.h;b.max[2]=cr.pos[2]+cr.d/2}
 
@@ -1911,7 +1925,7 @@ function looksMesh(look){let m;
  const cap=new T.Mesh(new T.CylinderGeometry(CS*.66,CS*.66,.08,3),M('#2f3a66'));cap.position.y=-CS*.45;m.add(cap);const cap2=cap.clone();cap2.position.y=CS*.45;m.add(cap2);return outline(m,.035)}
 function buildLevel(i){lvlStart=performance.now();
  disposeWorld();scene.remove(world);world=new T.Group();scene.add(world);
- const L=LEVELS[i];try{expandPanel(L,i)}catch(e){console.warn(e)}{const tm=$('tomanual');if(tm)tm.hidden=!L.panel}
+ const L=LEVELS[i];try{expandRooms(L,i)}catch(e){console.warn(e)}{const tm=$('tomanual');if(tm)tm.hidden=!L.rooms}
  level={L,i,solids:[],doors:[],bridges:[],lifts:[],movers:[],plates:[],buttons:[],crates:[],cracks:[],winds:[],lasers:[],receivers:[],pads:[],sums:[],slots:[],words:[],sockets:[],dials:[],notes:[],goal:L.goal,on:{},cps:L.cps};
  L.ground.forEach((b,k)=>{level.solids.push(b);{const gm=outline(boxMesh(b,[brickM,brickM,floorM,brickM,brickM,brickM],2,k*.01),.07);gm.castShadow=b.max[1]>.1;world.add(gm)}
   const w=b.max[0]-b.min[0],d=b.max[2]-b.min[2],cx=(b.min[0]+b.max[0])/2,cz=(b.min[2]+b.max[2])/2,m=Math.min(w,d),hh=Math.min(10,m*.75+2);
@@ -2044,7 +2058,7 @@ function buildLevel(i){lvlStart=performance.now();
   spots.forEach(([x,y,z])=>{for(let j=0;j<3;j++){o.position.set(x+rnd(-.14,.14),y,z+rnd(-.14,.14));o.rotation.set(rnd(-.4,.4),rnd(0,6),rnd(-.4,.4));o.scale.setScalar(rnd(.7,1.3));o.updateMatrix();im.setMatrixAt(k++,o.matrix)}});world.add(im);
   const fl=spots.filter((_,j)=>j%3===0);if(fl.length){const fg=new T.IcosahedronGeometry(.08,0);fg.translate(0,.36,0);const fm=new T.InstancedMesh(fg,flowerM,fl.length),cols=['#ffe066','#ff8fb0','#ffffff','#c9a8ff'];
    fl.forEach(([x,y,z],j)=>{o.position.set(x,y,z);o.rotation.set(0,0,0);o.scale.setScalar(1);o.updateMatrix();fm.setMatrixAt(j,o.matrix);if(fm.setColorAt)fm.setColorAt(j,C(cols[j%4]))});world.add(fm)}}
- applyTheme(i);applyRoom(i);decorLevel(L);try{buildGates(L)}catch(e){console.warn(e);level.gates=[]}try{buildPanel(L)}catch(e){console.warn(e)}try{decorExtra(L)}catch(e){console.warn(e)}try{buildCables(L)}catch(e){console.warn(e);level.cables=[]}try{spawnItems(i)}catch(e){console.warn(e);level.items=[]}
+ applyTheme(i);applyRoom(i);decorLevel(L);try{buildGates(L)}catch(e){console.warn(e);level.gates=[]}try{buildRooms(L)}catch(e){console.warn(e)}try{decorExtra(L)}catch(e){console.warn(e)}try{buildCables(L)}catch(e){console.warn(e);level.cables=[]}try{spawnItems(i)}catch(e){console.warn(e);level.items=[]}
  for(const k in players){players[k].cpi=-1;players[k].safe=null;ppos(players[k],L.spawn[k])}
  $('lvname').textContent=L.name;refreshTexts();try{updBossHud()}catch{}$('lvnum').textContent='Mundo '+(i+1)+' de '+LEVELS.length;
  goalT=0;cele=0;camYaw=yaw=0;pitchG=0;for(const k in lyaw)lyaw[k].t=lyaw[k].c=lyaw[k].p=0;
@@ -2251,7 +2265,7 @@ function updateWorld(dt){
  traceLasers(on);
  level.receivers.forEach(r=>{r.mt.emissiveIntensity=r.lit?1:.05;r.eye.scale.setScalar(r.lit?1.25+Math.sin(time*12)*.08:1.15)});
  evalGates(on);
- if(level.L.panel){if(on.pz||Object.values(players).some(p=>p.pos[2]<(level.L.panel.doorZ??-16)-.5))level.anteOpen=true;if(level.anteOpen)on.pz=1}
+ stepRooms(on);
  level.pads.forEach(pd=>{const act=!pd.on||!!on[pd.on];pd.mt.emissiveIntensity=act?.35+.2*Math.sin(time*5):.02;pd.sq=Math.max(0,pd.sq-dt*4);pd.top.position.y=pd.y+.5-pd.sq*.2+(act?Math.sin(time*6)*.015:0);if(pd.coil)pd.coil.scale.y=1-pd.sq*.55;pd.ar.position.y=pd.y+.85+(act?Math.sin(time*4)*.08:0);pd.ar.visible=act;
   if(!act)return;Object.values(players).forEach(p=>{if(p.vel[1]<=.1&&ov(foot({box:boxOf(p,p.c)}),pd.zone)){p.vel[1]=pd.dial?pd.vmin+(level.dv[pd.dial]||0)*pd.vstep:pd.vy;p.onGround=false;p.air=.3;pd.sq=1;sfx('jump2');emit(pd.x,pd.y+.3,pd.z,'#ffffff',10,2,1,.4,2)}})});
  stepCables(on);const prevOn=level.prevOn||{};for(const c in on)if(on[c]&&!prevOn[c])sparkOn(c);level.prevOn=Object.assign({},on);
@@ -2680,7 +2694,7 @@ const PZ={on:false,t:0};
 function pauseOpen(){if(!playing||PZ.on)return;PZ.on=true;PZ.t=performance.now();for(const k in keys)keys[k]=false;
  if(document.pointerLockElement)document.exitPointerLock?.();
  $('pausep').textContent=S.mode==='online'?'El juego sigue para tu compañero mientras estás en pausa.':'El juego está detenido.';
- $('pzmain').hidden=false;$('pzctlv').hidden=true;$('pause').classList.add('on');{const t=$('hinttxt');if(!level||!level.hintN){t.hidden=true;t.innerHTML=''}}requestAnimationFrame(()=>{const b=document.querySelector('#pause .box');if(b)dirtify(b)});setTimeout(()=>$('pzres').focus(),30)}
+ $('pzmain').hidden=false;$('pzctlv').hidden=true;$('pause').classList.add('on');{const t=$('hinttxt'),hk=(typeof roomHere==='function'&&roomHere()||{}).k||'out';if(!level||!level.hintN||level.hintKey!==hk){t.hidden=true;t.innerHTML='';if(level){level.hintN=0;level.hintKey=hk}}}requestAnimationFrame(()=>{const b=document.querySelector('#pause .box');if(b)dirtify(b)});setTimeout(()=>$('pzres').focus(),30)}
 function pauseClose(lock){if(!PZ.on)return;PZ.on=false;$('pause').classList.remove('on');last=performance.now();
  if(lock&&!matchMedia('(pointer:coarse)').matches&&canvas.requestPointerLock){try{canvas.requestPointerLock()}catch{}}}
 $('pzres').onclick=()=>pauseClose(true);
@@ -3108,9 +3122,10 @@ function evalGates(on){if(!level||!level.gates||!level.gates.length)return;const
 function manTable(V,k){const t=V.tables[k];let h='<table class="mtab"><caption>Tabla '+k+'</caption><tr><th></th>'+[1,2,3,4,5,6].map(c=>'<th>'+c+'</th>').join('')+'</tr>';
  for(let r=0;r<5;r++)h+='<tr><th>'+(r+1)+'</th>'+t.slice(r*6,r*6+6).map(c=>'<td>'+c+'</td>').join('')+'</tr>';return h+'</table>'}
 function manPages(V){const pg=[];
- pg.push(['Cómo usar este manual',`<p>Este es el manual del <b>mundo ${V.i+1}</b>. Cada mundo tiene sus propias reglas: no uses lo que aprendiste en otro.</p><p>Lo lee <b>un solo jugador</b>; el otro mira el <b>panel</b> de la primera sala y hace lo que se le dice.</p>
- <p>El panel tiene un <b>número de serie</b>, tres <b>luces</b> (roja, azul, verde) y un <b>mensaje cifrado</b> en pares de cifras.</p><p>El portón se abre cuando se cumple todo a la vez (ver <i>La compuerta</i>). Una vez abierto, queda abierto.</p>
+ pg.push(['Cómo usar este manual',`<p>Este es el manual del <b>mundo ${V.i+1}</b>. Cada mundo tiene sus propias reglas: no uses lo que aprendiste en otro.</p><p>Lo lee <b>un solo jugador</b>; el otro mira el <b>mural</b> de la sala y hace lo que se le dice.</p>
+ <p>Antes del resto del mundo hay <b>10 puertas</b>, cada una con su mural: un <b>número de serie</b>, tres <b>luces</b> (roja, azul, verde) y, según la puerta, un <b>mensaje cifrado</b> o una palabra. Las <b>reglas</b> son las de este manual en todas; los <b>datos</b> cambian en cada puerta.</p><p>Una puerta se abre cuando se cumple todo lo que pide a la vez (ver <i>La compuerta</i>). Una vez abierta, queda abierta.</p>
  <p class="mwarn">Las secciones con ✦ pueden no servir para este panel. Léelas igual: alguna cambia una regla.</p>`]);
+ pg.push(['Las 10 puertas','<p>Cada puerta pide una parte distinta de este manual:</p><ol>'+MAN_DOORS.map(d=>'<li><b>'+d[0]+'</b>: '+d[1]+'</li>').join('')+'</ol><p class="mwarn">Pisar una placa trampa traba la puerta durante 15 segundos.</p>']);
  pg.push(['Paso 1 · Elegir la tabla','<p>Revisa las reglas <b>en orden</b> y usa la <b>primera</b> que se cumpla:</p><ol>'+V.conds.map(([k,t])=>'<li>Si '+MAN_COND[k][0]+' → <b>Tabla '+t+'</b>.</li>').join('')+'<li>En cualquier otro caso → <b>Tabla '+V.elseT+'</b>.</li></ol>']);
  pg.push(['Paso 2 · El desplazamiento','<p>Calcula el número <b>N</b>:</p><ol><li>'+MAN_BASE[V.base][0]+'</li>'+V.mods.map(k=>'<li>'+MAN_MOD[k][0]+'</li>').join('')+'<li>Si el resultado es negativo, súmale 26 las veces necesarias; si es 26 o más, réstale 26 hasta que quede entre 0 y 25.</li></ol>'+
   '<p>Para descifrar: cada par del mensaje es <b>'+(V.colFirst?'columna y fila':'fila y columna')+'</b> de la tabla elegida. A la letra que obtengas, <b>'+(V.back?'retrocédela':'avánzala')+' N lugares</b> en el abecedario (26 letras, sin Ñ). '+(V.back?'Antes de la A viene la Z.':'Después de la Z viene la A.')+'</p><p>Arma la palabra con las <b>cajas de letras</b> en las casillas numeradas. Sobran cajas.</p>']);
@@ -3134,61 +3149,77 @@ function manClose(){if(!MAN.on)return;MAN.on=false;$('manual').classList.remove(
 addEventListener('keydown',e=>{if(!playing)return;if(MAN.on){e.stopImmediatePropagation();if(e.code==='Escape'||e.code==='KeyM'){e.preventDefault();manClose()}
  else if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();MAN.pg=(MAN.pg+(e.code==='ArrowRight'?1:MAN.pages.length-1))%MAN.pages.length;manRender()}return}
  if(e.code==='KeyM'&&!PH.on&&level&&level.manV){e.preventDefault();e.stopImmediatePropagation();manOpen()}},true);
-/* sala de entrada con el panel, delante de cada mundo (una sola vez) */
-function addAntechamber(L,i){if(L.panel||L._ante)return;L._ante=true;L.ante=true;
- const zf=Math.max(...L.ground.map(b=>b.max[2])),Z=z=>z+zf+16.3,mv=q=>[q[0],Z(q[1])];
- L.ground=[...L.ground,bx(0,zf+9.6,14.4,18,-1,1)];
- L.walls=[...(L.walls||[]),bx(-6.75,zf+.3,10.5,.6,0,4.4),bx(6.75,zf+.3,10.5,.6,0,4.4),bx(-7.4,zf+9.6,.4,18,0,4.4),bx(7.4,zf+9.6,.4,18,0,4.4),bx(0,zf+18.8,15.2,.4,0,4.4)];
- L.doors=[...(L.doors||[]),{b:bx(0,zf+.3,3,.6,0,4.4),on:'pz'}];
- L.crates=[...(L.crates||[]),{x:-3.5,z:Z(-1)}];
- L.spawn={nubi:[-1.5,0,Z(1)],roca:[1.5,0,Z(1)]};
- L.panel={...manPanelData(i),doorZ:zf+.3,eye:mv(MAN_LAY.eye),letters:MAN_LAY.letters.map(mv),slots:{x:0,z:Z(MAN_LAY.slots.z)},dials:MAN_LAY.dials.map(mv),plates:MAN_LAY.plates.map(mv),gate:mv(MAN_LAY.gate),
-  at:[MAN_LAY.at[0],Z(MAN_LAY.at[1]),MAN_LAY.at[2]],lamps:[MAN_LAY.lamps[0],Z(MAN_LAY.lamps[1]),MAN_LAY.lamps[2]]}}
-function expandPanel(L,i){if(!L.panel)addAntechamber(L,i);if(!L.panel||L._px)return;const P=L.panel,V=manVariant(i),S_=panelSolve(P,V);L._px=true;P.sol=S_;P.V=V;
- ['notes','dials','words','slots','crates','plates','gates'].forEach(k=>L[k]=L[k]||[]);
- const W=P.word,sx=P.slots;W.split('').forEach((c,k)=>L.slots.push({x:sx.x+(k-(W.length-1)/2)*1.4,z:sx.z,w:'pw',i:k}));
- L.words.push({id:'pw',word:W,on:'pw',x:sx.x,z:sx.z-.6,y:2.2,flat:true});
- const lp=manShuffle(manRng(W.length*97+P.serial.charCodeAt(0)+i),P.letters);[...W,...P.decoys].forEach((c,k)=>{const q=lp[k%lp.length];L.crates.push({x:q[0],z:q[1],kind:'letter',ch:c})});
- L.dials.push({x:P.dials[0][0],z:P.dials[0][1],g:'pd',want:S_.dA,col:V.dcol[0][1],on:'pd'},{x:P.dials[1][0],z:P.dials[1][1],g:'pd',want:S_.dB,col:V.dcol[1][1],on:'pd'},{x:P.dials[2][0],z:P.dials[2][1],g:'pd',want:S_.dE,col:'#ffffff',on:'pd'});
- P.plates.forEach((q,k)=>{const n=k+1,on=n===S_.plate?'pc':n===S_.trap?'pt':'px'+n;L.plates.push({x:q[0],z:q[1],on});(P.badges=P.badges||[]).push([q[0],q[1],n])});
- L.gates.push({op:'not',in:['pt'],out:'pq',x:P.gate[0]-1.6,z:P.gate[1]},{op:'and',in:['pw','pd','pc','pq'],out:'pz',x:P.gate[0],z:P.gate[1]})}
-function buildPanel(L){if(!L.panel||!L.panel.sol)return;const P=L.panel,S_=P.sol;level.manV=P.V;level.anteOpen=false;
- const st=signTex((x,w,h)=>{const rr=manRng(P.serial.charCodeAt(0)*7+P.serial.charCodeAt(4));
-  /* piedra: bloques irregulares */
-  x.fillStyle='#6b5a48';x.fillRect(0,0,w,h);
-  for(let row=0,yy=0;yy<h;row++){const bh=34+rr()*18;let xx=row%2?-30:0;while(xx<w){const bw=70+rr()*60,tone=90+rr()*40|0;x.fillStyle=`rgb(${tone+40},${tone+22},${tone})`;
-   x.beginPath();x.roundRect?x.roundRect(xx+2,yy+2,bw-4,bh-4,6):x.rect(xx+2,yy+2,bw-4,bh-4);x.fill();x.fillStyle='rgba(0,0,0,.12)';x.fillRect(xx+2,yy+bh-8,bw-4,5);xx+=bw}yy+=bh}
-  /* yeso pintado del mural */
-  x.fillStyle='rgba(232,214,170,.88)';x.beginPath();x.moveTo(26,30);for(let k=0;k<=12;k++)x.lineTo(26+k*(w-52)/12,24+rr()*12);for(let k=0;k<=8;k++)x.lineTo(w-22-rr()*10,30+k*(h-60)/8);for(let k=12;k>=0;k--)x.lineTo(26+k*(w-52)/12,h-26-rr()*12);for(let k=8;k>=0;k--)x.lineTo(20+rr()*10,30+k*(h-60)/8);x.closePath();x.fill();
-  /* manchas y desgaste */
-  for(let k=0;k<40;k++){x.fillStyle=`rgba(${120+rr()*40|0},${90+rr()*30|0},50,${.05+rr()*.12})`;x.beginPath();x.arc(30+rr()*(w-60),30+rr()*(h-60),4+rr()*26,0,7);x.fill()}
-  /* marco pintado: franja ocre con zigzag */
-  x.strokeStyle='#a0522d';x.lineWidth=9;x.strokeRect(44,42,w-88,h-84);x.strokeStyle='#d9a441';x.lineWidth=4;x.beginPath();
-  for(let k=0;k<=34;k++){const px=52+k*(w-104)/34;x.lineTo(px,k%2?54:62)}x.stroke();x.beginPath();for(let k=0;k<=34;k++){const px=52+k*(w-104)/34;x.lineTo(px,h-(k%2?54:62))}x.stroke();
-  /* sol y ojo pintados (símbolos del juego) */
-  const sun=(cx,cy,r)=>{x.fillStyle='#e0a030';x.strokeStyle='#7a3b18';x.lineWidth=3;for(let k=0;k<8;k++){const a=k*Math.PI/4;x.beginPath();x.moveTo(cx+Math.cos(a)*r*1.1,cy+Math.sin(a)*r*1.1);x.lineTo(cx+Math.cos(a+.2)*r*1.7,cy+Math.sin(a+.2)*r*1.7);x.lineTo(cx+Math.cos(a-.2)*r*1.7,cy+Math.sin(a-.2)*r*1.7);x.fill()}x.beginPath();x.arc(cx,cy,r,0,7);x.fill();x.stroke()};
-  sun(w-104,108,22);
-  x.fillStyle='#f4ead0';x.strokeStyle='#3b2814';x.lineWidth=4;x.beginPath();x.moveTo(w-140,h-104);x.quadraticCurveTo(w-104,h-134,w-68,h-104);x.quadraticCurveTo(w-104,h-74,w-140,h-104);x.fill();x.stroke();x.fillStyle='#3f6fb0';x.beginPath();x.arc(w-104,h-104,10,0,7);x.fill();
-  /* texto pintado a pincel */
-  const paint=(t,px,py,sz,col)=>{x.font='700 '+sz+'px Fredoka, sans-serif';x.textAlign='left';x.textBaseline='middle';x.lineJoin='round';x.strokeStyle='rgba(60,30,10,.55)';x.lineWidth=sz*.16;x.strokeText(t,px+2,py+2);x.fillStyle=col;x.fillText(t,px,py)};
-  paint('SERIE',76,104,30,'#7a3b18');paint(P.serial,200,104,44,'#2b4a6b');
-  paint('MENSAJE',76,170,30,'#7a3b18');paint(S_.enc.join('  '),76,226,S_.enc.length>5?42:48,'#3d5a1e');
-  x.font='600 20px Fredoka, sans-serif';x.fillStyle='rgba(70,40,20,.8)';x.fillText('Lee el manual del mundo (M)',76,h-66);
-  /* grietas */
-  x.strokeStyle='rgba(50,30,15,.6)';x.lineWidth=2;for(let k=0;k<4;k++){let cx=40+rr()*(w-80),cy=30+rr()*(h-60);x.beginPath();x.moveTo(cx,cy);for(let s=0;s<6;s++){cx+=rr()*30-15;cy+=8+rr()*14;x.lineTo(cx,cy)}x.stroke()}
-  /* musgo en las esquinas */
-  [[16,16],[w-16,18],[18,h-16],[w-18,h-14]].forEach(([mx,my])=>{for(let k=0;k<26;k++){x.fillStyle=['#5a6e2b','#6d7f35','#87953f','#3f5220'][k%4];x.beginPath();x.arc(mx+(rr()-.5)*70,my+(rr()-.5)*40,4+rr()*9,0,7);x.fill()}})
- },768,360);st.draw();
- signPlane(st,P.at[0],P.at[2]||3.1,P.at[1]+.12,5.2,2.44);
- if(P.eye)buildEyeDigit(P,level.manV);
- (P.badges||[]).forEach(([bx_,bz,n])=>{const b=signTex((x,w,h)=>{x.fillStyle='rgba(21,18,28,.85)';x.beginPath();x.arc(w/2,h/2,w/2-6,0,7);x.fill();x.fillStyle='#fffaf0';x.font='600 74px Fredoka, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(String(n),w/2,h/2+5)},128,128);b.draw();signPlane(b,-6.9,1.3,bz,.6,.6,Math.PI/2)});
- [['r','#ff4f4f'],['a','#4f8bff'],['v','#4fdc6a']].forEach(([k,c],j)=>{const lit=!!P.lights[k];const m=own(new T.MeshStandardMaterial({color:lit?C(c):C('#3a3a44'),emissive:lit?C(c):C('#000000'),emissiveIntensity:lit?1.4:0,roughness:.4}));
-  const s=outline(new T.Mesh(new T.SphereGeometry(.32,18,12),m),.03);s.position.set(P.lamps[0]+j*.9,P.lamps[2],P.lamps[1]);world.add(s);if(lit)glow(P.lamps[0]+j*.9,P.lamps[2],P.lamps[1]+.1,c,1.6,.7)})}
+/* ---------- las 10 puertas de cada mundo: salas en fila delante del resto del nivel ---------- */
+function expandRooms(L,i){if(L._rooms)return;L._rooms=true;L.ante=true;const V=manVariant(i);L.manV=V;
+ ['notes','dials','words','slots','crates','plates','gates','doors','walls'].forEach(k=>L[k]=L[k]||[]);
+ const zf=Math.max(...L.ground.map(b=>b.max[2])),N=MAN_DOORS.length,len=N*MAN_RL;L.spawn0=L.spawn;
+ L.ground=[...L.ground,bx(0,zf+(len+.6)/2,14.4,len+.6,-1,1)];
+ L.walls=[...L.walls,bx(-7.4,zf+(len+.6)/2,.4,len+.6,0,4.4),bx(7.4,zf+(len+.6)/2,.4,len+.6,0,4.4)];
+ L.rooms=[];
+ for(let k=1;k<=N;k++){const zd=zf+.3+(N-k)*MAN_RL,Z=z=>z+zd+16,mv=q=>[q[0],Z(q[1])],c=s=>s+k,F=MAN_DOORS[k-1][2];
+  L.walls.push(bx(-6.75,zd,10.5,.6,0,4.4),bx(6.75,zd,10.5,.6,0,4.4));L.doors.push({b:bx(0,zd,3,.6,0,4.4),on:c('pz')});
+  const P={...manRoomData(i,k),k,F,doorZ:zd,Z0:zd+16,at:mv(MAN_LAY.at),atY:MAN_LAY.at[2],lamps:[MAN_LAY.lamps[0],Z(MAN_LAY.lamps[1]),MAN_LAY.lamps[2]],badges:[]};
+  const S_=panelSolve(P,V);P.sol=S_;
+  [['pw','#ffcf3f'],['pd','#5aa9ff'],['pc','#5fd36a'],['pt','#ff4f4f'],['pq','#ff8fd0'],['pz','#ffffff']].forEach(([a,col])=>{LINK[c(a)]=col});
+  const ins=[];
+  if(F.letters){const W=P.word,sz=Z(MAN_LAY.slots.z);W.split('').forEach((ch,j)=>L.slots.push({x:(j-(W.length-1)/2)*1.4,z:sz,w:c('pw'),i:j}));
+   L.words.push({id:c('pw'),word:W,on:c('pw'),x:0,z:sz-.6,y:2.2,flat:true});
+   const lp=manShuffle(manRng(W.length*97+P.serial.charCodeAt(0)+i*13+k),MAN_LAY.letters.map(mv));[...W,...P.decoys].forEach((ch,j)=>{const q=lp[j%lp.length];L.crates.push({x:q[0],z:q[1],kind:'letter',ch})});ins.push(c('pw'))}
+  if(F.dials){const pos=MAN_LAY.dials.map(mv),want={n10:Math.floor(S_.sh/10),n1:S_.sh%10,a:S_.dA,b:S_.dB,e:S_.dE},col={n10:'#a98bff',n1:'#ffcf3f',a:V.dcol[0][1],b:V.dcol[1][1],e:'#ffffff'};
+   F.dials.forEach((d,j)=>L.dials.push({x:pos[j][0],z:pos[j][1],g:c('pd'),want:want[d],col:col[d],on:c('pd')}));ins.push(c('pd'))}
+  if(F.plates){const pos=MAN_LAY.plates.map(mv);pos.forEach((q,j)=>{const n=j+1;let on,lab;
+    if(F.plates==='table'){lab='ABCD'[j];on=lab===S_.tb?c('pc'):c('pt')}else{lab=String(n);on=n===S_.plate?c('pc'):n===S_.trap?c('pt'):'px'+k+'_'+n;LINK[on]='#9a94b8'}
+    L.plates.push({x:q[0],z:q[1],on});P.badges.push([q[0],q[1],lab])});
+   L.crates.push({x:-3.5,z:Z(-1)});const g=mv(MAN_LAY.gate);L.gates.push({op:'not',in:[c('pt')],out:c('pq'),x:g[0]-1.6,z:g[1]});ins.push(c('pc'),c('pq'))}
+  if(F.eye)P.eye=mv(MAN_LAY.eye);
+  const g=mv(MAN_LAY.gate);L.gates.push({op:'and',in:ins,out:c('pz'),x:g[0],z:g[1]});
+  L.rooms.push(P)}
+ const z1=L.rooms[0].doorZ;L.walls.push(bx(0,z1+18.8,15.2,.4,0,4.4));L.spawn={nubi:[-1.5,0,z1+17],roca:[1.5,0,z1+17]}}
+function buildRooms(L){if(!L.rooms)return;const V=L.manV;level.manV=V;level.roomOpen={};level.lockT={};level.anteOpen=false;
+ L.rooms.forEach(P=>{const S_=P.sol,F=P.F,k=P.k;
+  const st=signTex((x,w,h)=>{const rr=manRng(P.serial.charCodeAt(0)*7+P.serial.charCodeAt(4)+k);
+   x.fillStyle='#6b5a48';x.fillRect(0,0,w,h);
+   for(let row=0,yy=0;yy<h;row++){const bh=34+rr()*18;let xx=row%2?-30:0;while(xx<w){const bw=70+rr()*60,tone=90+rr()*40|0;x.fillStyle=`rgb(${tone+40},${tone+22},${tone})`;
+    x.beginPath();x.roundRect?x.roundRect(xx+2,yy+2,bw-4,bh-4,6):x.rect(xx+2,yy+2,bw-4,bh-4);x.fill();x.fillStyle='rgba(0,0,0,.12)';x.fillRect(xx+2,yy+bh-8,bw-4,5);xx+=bw}yy+=bh}
+   x.fillStyle='rgba(232,214,170,.9)';x.beginPath();x.moveTo(26,30);for(let q=0;q<=12;q++)x.lineTo(26+q*(w-52)/12,24+rr()*12);for(let q=0;q<=8;q++)x.lineTo(w-22-rr()*10,30+q*(h-60)/8);for(let q=12;q>=0;q--)x.lineTo(26+q*(w-52)/12,h-26-rr()*12);for(let q=8;q>=0;q--)x.lineTo(20+rr()*10,30+q*(h-60)/8);x.closePath();x.fill();
+   for(let q=0;q<40;q++){x.fillStyle=`rgba(${120+rr()*40|0},${90+rr()*30|0},50,${.05+rr()*.12})`;x.beginPath();x.arc(30+rr()*(w-60),30+rr()*(h-60),4+rr()*26,0,7);x.fill()}
+   x.strokeStyle='#a0522d';x.lineWidth=9;x.strokeRect(44,42,w-88,h-84);x.strokeStyle='#d9a441';x.lineWidth=4;
+   x.beginPath();for(let q=0;q<=34;q++)x.lineTo(52+q*(w-104)/34,q%2?54:62);x.stroke();x.beginPath();for(let q=0;q<=34;q++)x.lineTo(52+q*(w-104)/34,h-(q%2?54:62));x.stroke();
+   const paint=(t,px,py,sz,col)=>{x.font='700 '+sz+'px Fredoka, sans-serif';x.textAlign='left';x.textBaseline='middle';x.lineJoin='round';x.strokeStyle='rgba(60,30,10,.55)';x.lineWidth=sz*.16;x.strokeText(t,px+2,py+2);x.fillStyle=col;x.fillText(t,px,py)};
+   paint('PUERTA '+k+' · '+MAN_DOORS[k-1][0].toUpperCase(),76,96,28,'#7a3b18');
+   paint('SERIE',76,148,26,'#7a3b18');paint(P.serial,180,148,40,'#2b4a6b');
+   if(F.msg){paint('MENSAJE',76,198,24,'#7a3b18');paint(S_.enc.join('  '),76,246,S_.enc.length>5?36:S_.enc.length>4?40:46,'#3d5a1e')}
+   else if(F.clear){paint('PALABRA',76,198,24,'#7a3b18');paint(P.word,76,246,46,'#3d5a1e')}
+   else paint(k===1?'¿Qué tabla toca? Pisen su placa.':k===2?'N: rueda morada = decenas, dorada = unidades':'Busquen la marca del ojo en el piso.',76,226,k===2?22:26,'#3d5a1e');
+   x.font='600 20px Fredoka, sans-serif';x.fillStyle='rgba(70,40,20,.8)';x.fillText('Manual del mundo: tecla M',76,h-66);
+   x.strokeStyle='rgba(50,30,15,.6)';x.lineWidth=2;for(let q=0;q<4;q++){let cx=40+rr()*(w-80),cy=30+rr()*(h-60);x.beginPath();x.moveTo(cx,cy);for(let s=0;s<6;s++){cx+=rr()*30-15;cy+=8+rr()*14;x.lineTo(cx,cy)}x.stroke()}
+   [[16,16],[w-16,18],[18,h-16],[w-18,h-14]].forEach(([mx,my])=>{for(let q=0;q<26;q++){x.fillStyle=['#5a6e2b','#6d7f35','#87953f','#3f5220'][q%4];x.beginPath();x.arc(mx+(rr()-.5)*70,my+(rr()-.5)*40,4+rr()*9,0,7);x.fill()}})
+  },768,360);st.draw();
+  signPlane(st,P.at[0],P.atY||3.1,P.at[1]+.12,5.2,2.44);
+  if(P.eye)buildEyeDigit(P,V);
+  P.badges.forEach(([bx_,bz,n])=>{const b=signTex((x,w,h)=>{x.fillStyle='rgba(21,18,28,.85)';x.beginPath();x.arc(w/2,h/2,w/2-6,0,7);x.fill();x.fillStyle='#fffaf0';x.font='600 74px Fredoka, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(String(n),w/2,h/2+5)},128,128);b.draw();signPlane(b,-6.9,1.3,bz,.6,.6,Math.PI/2)});
+  [['r','#ff4f4f'],['a','#4f8bff'],['v','#4fdc6a']].forEach(([q,col],j)=>{const lit=!!P.lights[q];const m=own(new T.MeshStandardMaterial({color:lit?C(col):C('#3a3a44'),emissive:lit?C(col):C('#000000'),emissiveIntensity:lit?1.4:0,roughness:.4}));
+   const s=outline(new T.Mesh(new T.SphereGeometry(.32,18,12),m),.03);s.position.set(P.lamps[0]+j*.9,P.lamps[2],P.lamps[1]);world.add(s);if(lit)glow(P.lamps[0]+j*.9,P.lamps[2],P.lamps[1]+.1,col,1.6,.7)})})}
+/* abrir puertas (y que queden abiertas), y trabarlas si pisan una trampa */
+function stepRooms(on){const L=level&&level.L;if(!L||!L.rooms)return;const now=performance.now()/1000,ps=Object.values(players);
+ L.rooms.forEach(P=>{const k=P.k,z='pz'+k;
+  if(!level.roomOpen[k]&&on['pt'+k]&&!(level.lockT[k]>now)){level.lockT[k]=now+15;toast('¡Trampa! La puerta '+k+' se trabó 15 segundos');sfx('off')}
+  if(!level.roomOpen[k]&&level.lockT[k]>now)on[z]=0;
+  if(on[z]||ps.some(p=>p.pos[2]<P.doorZ-.5))level.roomOpen[k]=true;
+  if(level.roomOpen[k])on[z]=1});
+ level.anteOpen=!!level.roomOpen[L.rooms.length]}
+/* reaparecer en la primera puerta que falta abrir */
+function roomSpawn(p){const L=level&&level.L;if(!L||!L.rooms)return null;const P=L.rooms.find(R=>!(level.roomOpen||{})[R.k]);
+ if(!P)return L.spawn0?[...L.spawn0[p.ch]]:null;return[p.ch==='nubi'?-1.5:1.5,0,P.Z0+1]}
+/* en qué puerta están los jugadores */
+function roomHere(){const L=level&&level.L;if(!L||!L.rooms)return null;const p=players[active]||Object.values(players)[0];if(!p)return null;
+ return L.rooms.find(P=>p.pos[2]>P.doorZ&&p.pos[2]<P.doorZ+MAN_RL)||null}
+
 /* cifra que solo se lee desde la marca del ojo (anamorfosis) */
-function buildEyeDigit(P,V){const r=manRng(V.i*31+5),ex=P.eye[0],ez=P.eye[1],E=[ex,1.0,ez],D=6.5,px=ex-D;
+function buildEyeDigit(P,V){const r=manRng(V.i*31+5+(P.k||0)*101),ex=P.eye[0],ez=P.eye[1],E=[ex,1.0,ez],D=6.5,px=ex-D;
  const seg={a:[[-.5,1],[.5,1]],b:[[.5,1],[.5,0]],c:[[.5,0],[.5,-1]],d:[[-.5,-1],[.5,-1]],e:[[-.5,0],[-.5,-1]],f:[[-.5,1],[-.5,0]],g:[[-.5,0],[.5,0]]};
  const mt=own(M('#fff3c8',{emissive:C('#ffcf3f'),emissiveIntensity:.35})),geo=own(new T.BoxGeometry(1,1,1));const S=1.0,cy=2.9;
- SEG7[V.eyeD].split('').forEach(k=>{const[[u0,v0],[u1,v1]]=seg[k];for(let t=0;t<=1.001;t+=1/6){const u=u0+(u1-u0)*t,v=v0+(v1-v0)*t;
+ SEG7[P.eyeD??V.eyeD].split('').forEach(k=>{const[[u0,v0],[u1,v1]]=seg[k];for(let t=0;t<=1.001;t+=1/6){const u=u0+(u1-u0)*t,v=v0+(v1-v0)*t;
    const tgt=[px,cy+v*S,ez-u*S*1.25],dd=.5+r()*.8;const m=new T.Mesh(geo,mt);m.position.set(E[0]+(tgt[0]-E[0])*dd,E[1]+(tgt[1]-E[1])*dd,E[2]+(tgt[2]-E[2])*dd);m.scale.setScalar(.15*dd);m.rotation.set(r()*3,r()*3,r()*3);world.add(m)}});
  for(let k=0;k<14;k++){const m=new T.Mesh(geo,mt);m.position.set(ex-2-r()*6,.6+r()*2.6,ez-1.6+r()*2.4);m.scale.setScalar(.12+r()*.12);m.rotation.set(r()*3,r()*3,r()*3);world.add(m)}
  const eyeT=signTex((x,w,h)=>{x.fillStyle='#fffaf0';x.strokeStyle='#15121c';x.lineWidth=10;x.beginPath();x.moveTo(10,h/2);x.quadraticCurveTo(w/2,8,w-10,h/2);x.quadraticCurveTo(w/2,h-8,10,h/2);x.fill();x.stroke();x.fillStyle='#5aa9ff';x.beginPath();x.arc(w/2,h/2,h*.22,0,7);x.fill();x.stroke();x.fillStyle='#15121c';x.beginPath();x.arc(w/2,h/2,h*.09,0,7);x.fill()},256,128);eyeT.draw();
@@ -3196,17 +3227,33 @@ function buildEyeDigit(P,V){const r=manRng(V.i*31+5),ex=P.eye[0],ez=P.eye[1],E=[
  const wl=new T.Mesh(new T.PlaneGeometry(1.2,.6),own(new T.MeshBasicMaterial({map:eyeT.tx,transparent:true})));wl.rotation.y=Math.PI/2;wl.position.set(-6.95,1.3,ez);world.add(wl)}
 
 /* pistas opcionales: cada vez que se pide, se muestra una más */
-function hintList(){if(!level||!level.L.panel||!level.L.panel.sol)return['Este mundo no tiene panel: miren las luces de las compuertas para saber qué falta.'];
- const P=level.L.panel,S_=P.sol,V=level.manV,W=P.word;
- if(level.anteOpen)return['Ya abrieron el portón de la sala. Desde aquí el manual no sirve: miren las lucecitas de las compuertas del piso, ellas dicen qué entrada falta.','Prueben las cajas: muchas placas y botones se pueden dejar presionados con una caja.'];
- return['Empiecen por el Paso 1: con estas luces y esta serie, la tabla que toca es la Tabla '+S_.tb+'.',
-  'El número N del Paso 2 da '+S_.sh+'.',
-  'La palabra tiene '+W.length+' letras y empieza con '+W[0]+'.',
-  'La rueda '+V.dcol[0][0]+' va en '+S_.dA+' y la rueda '+V.dcol[1][0]+' en '+S_.dB+'.',
-  'Desde la marca del ojo se ve el '+V.eyeD+'; la rueda blanca va en '+S_.dE+'.',
-  'La placa correcta es la '+S_.plate+' (déjenle una caja encima) y la trampa es la '+S_.trap+'.',
-  'La palabra completa es '+W+'.']}
-$('pzhint').onclick=()=>{if(!level)return;const L_=hintList();level.hintN=Math.min((level.hintN||0)+1,L_.length);const t=$('hinttxt');
+/* pistas indirectas según la puerta en la que están: orientan sin decir qué hacer ni dar valores */
+function hintList(){const L=level&&level.L;if(!L||!L.rooms)return['Las lucecitas sobre las compuertas del piso dicen qué entrada falta. Empiecen por ahí.'];
+ const P=roomHere();
+ if(!P)return['Ya pasaron las 10 puertas. Desde aquí el manual no sirve: las lucecitas de las compuertas del piso dicen qué entrada les falta.','No todo lo tiene que sostener un personaje: piensen en qué otra cosa puede quedarse quieta encima de algo.'];
+ const k=P.k;if(level.roomOpen&&level.roomOpen[k])return['Esta puerta ya está abierta: sigan a la siguiente.'];
+ const V=level.manV,S_=P.sol,W=P.word,c=manCtx(P);
+ const LIGHT=[0,1,3,7,9],SERIE=[4,5,6,8];let ci=-1;for(let q=0;q<V.conds.length;q++)if(MAN_COND[V.conds[q][0]][1](c)){ci=q;break}
+ const tb0=ci<0?V.elseT:V.conds[ci][1],twistT=V.twist.k==='swapT'&&c.s.includes(V.twist.c)&&tb0===V.twist.t1,ck=ci<0?-1:V.conds[ci][0];
+ const about=ck<0?'Ninguna de las reglas especiales del Paso 1 encaja con esta puerta. ¿Leyeron la lista hasta el final?':LIGHT.includes(ck)?'Para elegir la tabla, en esta puerta lo que decide son las luces. Mírenlas una por una.':SERIE.includes(ck)?'Para elegir la tabla, en esta puerta lo que decide es el número de serie, no las luces.':'Para elegir la tabla hay que mirar la serie y las luces a la vez.';
+ const mods=V.mods.filter(q=>MAN_MOD[q][1](c,7)!==7).length;
+ const raw=V.dials.map(q=>MAN_DIAL[q][1](c,W,S_.sh)),over=raw.some(v=>v>9||v<0),swapD=V.twist.k==='swapD'&&new Set(W).size<W.length;
+ const pl0=Math.min(4,Math.max(1,MAN_PLATE[V.plate][1](c,W))),clash=pl0===S_.trap;
+ const H={gen:'En el manual, la página «Las 10 puertas» dice qué pide la puerta '+k+' y qué pasos usa. Léanlos en orden y no se salten las páginas con ✦.',
+  table:about+(twistT?' Ojo: una página con ✦ cambia lo que diga el Paso 1 en esta puerta.':''),
+  traps:'Las placas equivocadas son trampas y traban la puerta un rato. Piensen antes de pisar.',
+  n:'En el Paso 2, de las reglas que cambian N, en esta puerta '+(mods===0?'no se cumple ninguna':mods===1?'se cumple una':'se cumplen las dos')+'. Las cifras de la serie se suman de una en una.',
+  n10:'N nunca pasa de 25, así que la rueda de las decenas tiene muy pocas opciones.',
+  read:(V.colFirst?'Cada par del mensaje se lee al revés de lo que uno esperaría.':'Cada par del mensaje se lee como en un tablero: primero el renglón.')+' Y después de la tabla todavía falta mover cada letra: fíjense hacia qué lado.',
+  word:'Si van bien, la palabra que les sale es algo que '+(MAN_RIDDLE[W]||'conocen muy bien')+'.',
+  clear:'Esta vez la palabra no está cifrada: ya está escrita en el mural.',
+  dials:swapD?'El apéndice de este mundo sí cambia algo en las ruedas de esta puerta.':over?'Al menos una rueda les va a dar un número que no cabe en ella: el manual dice qué hacer en ese caso.':'Las ruedas de colores salen de la serie y de la palabra: háganlas después de tener la palabra.',
+  eye:'Cerca de donde entraron hay bloques flotando. Desde un solo punto del piso forman algo.'+(V.eyeR===0?' Esta vez lo que vean se usa tal cual.':' Lo que vean todavía no es la respuesta: el manual le hace una cuenta.'),
+  plates:clash?'En esta puerta, la regla de la placa correcta choca con otra cosa. Lean hasta la última línea del Paso 4.':'La placa trampa está '+(S_.trap===1||S_.trap===4?'en una punta':'en el medio')+' de la fila de placas. Y no hace falta que un personaje se quede parado encima de la buena.',
+  gate:'Si creen que está todo y la puerta no se abre, la lucecita apagada sobre las compuertas del piso dice qué parte falla.'};
+ const order={1:['gen','table','traps','gate'],2:['gen','n','n10','gate'],3:['gen','table','n','read','word','gate'],4:['gen','clear','dials','gate'],5:['gen','eye','gate'],6:['gen','clear','plates','gate'],7:['gen','table','n','read','word','gate'],8:['gen','table','n','read','word','dials','gate'],9:['gen','table','n','read','word','dials','plates','gate'],10:['gen','table','n','read','word','eye','dials','plates','gate']}[k]||['gen','gate'];
+ return order.map(q=>H[q])}
+$('pzhint').onclick=()=>{if(!level)return;const hk=(roomHere()||{}).k||'out';if(level.hintKey!==hk){level.hintKey=hk;level.hintN=0}const L_=hintList();level.hintN=Math.min((level.hintN||0)+1,L_.length);const t=$('hinttxt');
  t.hidden=false;t.innerHTML=L_.slice(0,level.hintN).map((h,k)=>'<b>Pista '+(k+1)+':</b> '+h).join('<br>')+(level.hintN>=L_.length?'<br><i>No hay más pistas.</i>':'');sfx('on');requestAnimationFrame(()=>{const b=document.querySelector('#pause .box');if(b)dirtify(b)})};
 
 /* ---------- lodo, tierra y hierba repartidos al azar en los menús ---------- */
