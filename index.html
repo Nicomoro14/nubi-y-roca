@@ -1861,8 +1861,10 @@ const ROOMS=[
 let roomT=ROOMS[0];
 const glowT=ctex(64,(x,s)=>{const g=x.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.22,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,s,s)},false);
 function glow(x,y,z,col,sz,op=.85){const s=new T.Sprite(own(new T.SpriteMaterial({map:glowT,color:C(col),transparent:true,opacity:op,depthWrite:false,blending:T.AdditiveBlending,fog:false})));s.position.set(x,y,z);s.scale.set(sz,sz,1);world.add(s);return s}
-function pool(x,y,z,col,r,op=.3){const p=new T.Mesh(new T.PlaneGeometry(r*2,r*2),own(new T.MeshBasicMaterial({map:glowT,color:C(col),transparent:true,opacity:op,depthWrite:false,blending:T.AdditiveBlending,fog:false})));p.rotation.x=-Math.PI/2;p.position.set(x,y+.04,z);world.add(p);return p}
+function pool(x,y,z,col,r,op=.3){const p=new T.Mesh(new T.PlaneGeometry(r*2,r*2),own(new T.MeshBasicMaterial({map:glowT,color:C(col),transparent:true,opacity:op*LIGHT_K,depthWrite:false,blending:T.AdditiveBlending,fog:false})));p.rotation.x=-Math.PI/2;p.position.set(x,y+.04,z);world.add(p);return p}
 const EM=(c,i=1)=>own(new T.MeshBasicMaterial({color:C(c).multiplyScalar(i)}));
+/* iluminación general de las salas un poco más baja */
+const LIGHT_K=.8;
 const PLS=[0,1,2,3,4,5].map(()=>{const l=new T.PointLight(0xffffff,0,15,2);scene.add(l);return l});
 const ceilM=M('#ffffff',{map:brickT});
 function floorAt(L,x,z){let y=-99;L.ground.forEach(b=>{if(x>=b.min[0]-.05&&x<=b.max[0]+.05&&z>=b.min[2]-.05&&z<=b.max[2]+.05)y=Math.max(y,b.max[1])});return y}
@@ -1928,7 +1930,7 @@ function buildRoom(L){const R=roomT;level.anim=[];
   const g=glow(cx,H-2.2,cz,'#fff2b0',12,.8);level.anim.push(t=>{const s=1+Math.sin(t*1.2)*.04;g.scale.set(12*s,12*s,1);sun_.rotation.y=t*.2});
   for(let a=0;a<8;a++){const r=new T.Mesh(new T.BoxGeometry(.18,.18,5),EM('#ffe8a0',1));r.position.set(cx+Math.cos(a/8*6.283)*3.6,H-2.2,cz+Math.sin(a/8*6.283)*3.6);r.rotation.y=-a/8*6.283;world.add(r)}
   spots.forEach((z,k)=>{if(k%2===0)addL(0,fl(0,z)+4,z,R.pl,1.2,16)})}
- PLS.forEach((l,k)=>{const s=lights[k];if(!s){l.intensity=0;return}l.position.set(s[0],s[1],s[2]);l.color.copy(C(s[3]));l.intensity=s[4];l.distance=s[5]});
+ PLS.forEach((l,k)=>{const s=lights[k];if(!s){l.intensity=0;return}l.position.set(s[0],s[1],s[2]);l.color.copy(C(s[3]));l.intensity=s[4]*LIGHT_K;l.distance=s[5]});
  level.plBase=PLS.map(l=>l.intensity);setLights();
  if(R.src==='torch'||R.src==='candle'||R.src==='lava')level.anim.push(t=>PLS.forEach((l,k)=>{l.intensity=level.plBase[k]*(1+Math.sin(t*9+k*1.7)*.07+Math.sin(t*23+k*3.1)*.04)}));
 }
@@ -2042,8 +2044,8 @@ function applyRoom(i){const Lr=LEVELS[i];const ri=Lr&&Lr.room!==undefined?Lr.roo
  {const st=ROOM_STY[ri]||'sandstone';styFree(st);brickM.map=styTex(st,'wall');floorM.map=styTex(st,'floor');ceilM.map=brickM.map;[brickM,floorM,ceilM].forEach(m=>m.needsUpdate=true)}
  brickM.color.copy(C('#ffffff')).lerp(C(Q.wall),.18);floorM.color.copy(C('#ffffff')).lerp(C(Q.floor),.15);capM.color.copy(C(Q.wall)).lerp(C('#ffffff'),.25);ceilM.color.copy(C(Q.ceil)).lerp(C('#ffffff'),.25);
  scene.fog.color.copy(C(Q.fog));scene.fog.near=Q.fn;scene.fog.far=Q.ff;R.setClearColor(C(Q.fog));[cam,cam2].forEach(c=>{c.far=Q.ff+3;c.updateProjectionMatrix()});
- if(hemiL){hemiL.color.copy(C(Q.hemi[0]));hemiL.groundColor.copy(C(Q.hemi[1]));hemiL.intensity=Q.hemi[2]*(Q.key[1]<.75?.82:1)}
- sun.color.copy(C(Q.key[0]));sun.intensity=Math.max(Q.key[1],.75);charMats.forEach(m=>m.color.copy(C(Q.tint)));rimU.value.copy(C(Q.rim));rimS.value=.4;
+ if(hemiL){hemiL.color.copy(C(Q.hemi[0]));hemiL.groundColor.copy(C(Q.hemi[1]));hemiL.intensity=Q.hemi[2]*(Q.key[1]<.75?.82:1)*LIGHT_K}
+ sun.color.copy(C(Q.key[0]));sun.intensity=Math.max(Q.key[1],.75)*LIGHT_K;charMats.forEach(m=>m.color.copy(C(Q.tint)));rimU.value.copy(C(Q.rim));rimS.value=.4;
  sky.visible=false;sunSp.visible=false;stars.visible=false;deco.visible=false;flocks.forEach(f=>f.g.visible=false);moteM.color.copy(C(Q.pl)).lerp(C('#ffffff'),.35);moteM.size=.1;moteGeo.setDrawRange(0,[MN/4|0,MN*.6|0,MN][GFX.q]);BLM.set(Q)}
 
 function decorLevel(L){level.flames=[];level.banners=[];level.bflies=[];buildRoom(L);
@@ -3186,7 +3188,7 @@ function decorExtra(L){const R=level.room,dk=roomT.deco;level.water=null;level.b
 function stepRain(dt){const r=level&&level.rain;if(!r)return;const P=r.pos;
  r.drops.forEach((d,k)=>{d[1]-=d[3]*dt;if(d[1]<-.5)d[1]=r.R.H;const j=k*6;P[j]=d[0];P[j+1]=d[1];P[j+2]=d[2];P[j+3]=d[0]+.02;P[j+4]=d[1]+.45;P[j+5]=d[2]});r.geo.attributes.position.needsUpdate=true;
  r.next-=dt;if(r.next<=0){r.next=6+Math.random()*9;r.flash=.35;VOLX=2.2;nz(1.6,90,.16,.25,.6,.5);nz(.5,300,.08,.2,.8,.4);VOLX=1}
- if(r.flash>0){r.flash-=dt;if(hemiL)hemiL.intensity=roomT.hemi[2]*(1+Math.max(0,r.flash)*6)}else if(hemiL&&hemiL.intensity!==roomT.hemi[2]*(roomT.key[1]<.75?.82:1))hemiL.intensity=roomT.hemi[2]*(roomT.key[1]<.75?.82:1)}
+ if(r.flash>0){r.flash-=dt;if(hemiL)hemiL.intensity=roomT.hemi[2]*LIGHT_K*(1+Math.max(0,r.flash)*6)}else if(hemiL&&hemiL.intensity!==roomT.hemi[2]*(roomT.key[1]<.75?.82:1)*LIGHT_K)hemiL.intensity=roomT.hemi[2]*(roomT.key[1]<.75?.82:1)*LIGHT_K}
 /* el agua sube detrás de ustedes: nunca inunda el punto de control del que va más atrás */
 function stepWater(dt){const w=level&&level.water;if(!w)return;if(level.L.ante&&!level.anteOpen)return;const L=level.L,ps=Object.values(players);if(!ps.length)return;
  let mc=Math.min(...ps.map(p=>p.cpi));if(remote&&remote.lv===S.lv&&remote.cpi!==undefined)mc=Math.min(mc,remote.cpi);const st=Math.max(-1,mc),tgt=L.water[Math.min(L.water.length-1,st+1)];
