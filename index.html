@@ -2286,6 +2286,7 @@ function buildLevel(i){lvlStart=performance.now();setTimeout(texQueue,0);
  for(const k in players){players[k].cpi=-1;players[k].safe=null;ppos(players[k],L.spawn[k])}
  $('lvname').textContent=L.name;refreshTexts();try{updBossHud()}catch{}$('lvnum').textContent='Mundo '+(i+1)+' de '+LEVELS.length;
  goalT=0;cele=0;camYaw=yaw=0;pitchG=0;for(const k in lyaw)lyaw[k].t=lyaw[k].c=lyaw[k].p=0;
+ try{fixStones()}catch(e){console.warn('stones',e)}
  try{level.merged=mergeStatic()}catch(e){console.warn('merge',e)}
  try{cullSetup()}catch(e){console.warn('cull',e);if(CULL)CULL.items=[]}
 }
@@ -3406,6 +3407,11 @@ function mergeStatic(){if(!level||!world)return 0;
 
 /* ---------- dibujar solo lo que puede verse: la sala donde está cada jugador (y la cámara) y las de al lado ----------
    lo demás queda detrás de paredes y puertas; se apaga con la capa de dibujo (no se toca .visible) */
+/* las piedras con los caracteres de la serie no deben quedar tapadas por columnas o antorchas de la pared */
+function fixStones(){const st=level.stones;if(!st||!st.length)return;world.updateMatrixWorld(true);const rc=new T.Raycaster(),ms=[];world.traverse(o=>{if(o.isMesh&&!o.isSprite&&o.layers.mask===1)ms.push(o)});
+ const o3=new T.Vector3(),d3=new T.Vector3();
+ const clear=(s,z)=>{const m=s.m,x=m.position.x,cx=s.side>0?x-3:x+3;for(const dz of[-.32,0,.32])for(const dy of[-.3,.3]){o3.set(cx,m.position.y+dy,z+dz);d3.set(Math.sign(x-cx),0,0);rc.set(o3,d3);rc.far=Math.abs(x-cx)-.03;if(rc.intersectObjects(ms,false).length)return false}return true};
+ st.forEach(s=>{const z0=s.m.position.z;if(clear(s,z0))return;for(let k=1;k<=16;k++)for(const sg of[1,-1]){const z=z0+sg*k*.35;if(z<s.lo||z>s.hi)continue;if(clear(s,z)){s.m.position.z=z;if(s.m.userData.blk)s.m.userData.blk.position.z=z;return}}})}
 function zoneOf(z){const rs=level&&level.L&&level.L.rooms;if(!rs||!rs.length)return 0;for(let i=0;i<rs.length;i++)if(z>=rs[i].doorZ)return i;return rs.length}
 var CULL={items:[],n:0,on:true};
 function cullReset(){CULL.items.forEach(it=>{if(!it.on){it.on=true;it.ms.forEach(x=>{x.layers.mask=x.userData._lm})}})}
@@ -3608,7 +3614,7 @@ function buildRooms(L){if(!L.rooms)return;const V=L.manV;level.manV=V;level.room
      x.fillStyle='#2d261e';for(let q=0;q<posN;q++){x.beginPath();x.arc(w/2+(q-(posN-1)/2)*20,34,6.5,0,7);x.fill()}
      x.font='700 92px Fredoka, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='rgba(255,255,255,.25)';x.fillText(ch,w/2+2,h/2+22);x.fillStyle='#2d261e';x.fillText(ch,w/2,h/2+20);
      x.fillStyle='#5a6e2b';for(let q=0;q<10;q++){x.beginPath();x.arc(w-12-rs()*30,h-10-rs()*16,3+rs()*6,0,7);x.fill()}},160,160);tx.draw();
-    const side=j===0?1:-1,zz=P.Z0-2.5-rs()*10.5,yy=2.35+rs()*.5;onlyLayer(signPlane(tx,P.split&&side<0?.23:side*7.15,yy,zz,.7,.7,side>0?-Math.PI/2:Math.PI/2),3)})}
+    const side=j===0?1:-1,zz=P.Z0-2.5-rs()*10.5,yy=2.35+rs()*.5;const sm=onlyLayer(signPlane(tx,P.split&&side<0?.27:side*6.4,yy,zz,.7,.7,side>0?-Math.PI/2:Math.PI/2),3);sm.traverse(o=>{if(o.material){o.material.polygonOffset=true;o.material.polygonOffsetFactor=-4;o.material.polygonOffsetUnits=-4}});if(!(P.split&&side<0)){const blk=new T.Mesh(new T.BoxGeometry(.78,.82,.82),own(M('#7d7366')));blk.position.set(side*6.8,yy,zz);world.add(onlyLayer(outline(blk,.03),3));sm.userData.blk=blk}(level.stones=level.stones||[]).push({m:sm,side,lo:P.doorZ+1,hi:P.doorZ+MAN_RL-1})})}
   P.badges.forEach(([bx_,bz,n])=>{const b=signTex((x,w,h)=>{x.lineJoin='round';x.lineWidth=12;x.strokeStyle='rgba(21,18,28,.95)';x.font='700 80px Fredoka, sans-serif';x.textAlign='center';x.textBaseline='middle';x.strokeText(String(n),w/2,h/2+5);x.fillStyle='#fffaf0';x.font='700 80px Fredoka, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(String(n),w/2,h/2+5)},128,128);b.draw();signPlane(b,-6.9,1.3,bz,.6,.6,Math.PI/2)});
   {const Q=P.seq,rs=manRng(P.serial.charCodeAt(2)*17+k*5);const tx=sTex((x,w,h)=>{x.fillStyle='#7d7262';x.beginPath();x.roundRect?x.roundRect(4,4,w-8,h-8,26):x.rect(4,4,w-8,h-8);x.fill();
     for(let q=0;q<60;q++){x.fillStyle=`rgba(${50+rs()*70|0},${45+rs()*60|0},${35+rs()*50|0},.22)`;x.beginPath();x.arc(10+rs()*(w-20),10+rs()*(h-20),3+rs()*18,0,7);x.fill()}
