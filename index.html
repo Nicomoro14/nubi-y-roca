@@ -3441,7 +3441,7 @@ function expandRooms(L,i){if(L._rooms)return;try{L.how0=worldHow(L)}catch(e){con
  const zA=zf+.3+(N-PK_AFTER)*MAN_RL,zB=zA+PKL,zEnd=zf+len+.6;
  L.ground=[...L.ground,bx(0,(zf+zA+3)/2,14.4,zA+3-zf,-1,1),bx(0,(zB-3+zEnd)/2,14.4,zEnd-(zB-3),-1,1)];
  L.walls=[...L.walls,bx(-7.4,zf+(len+.6)/2,.4,len+.6,0,4.4),bx(7.4,zf+(len+.6)/2,.4,len+.6,0,4.4),bx(-7.4,(zA+zB)/2,.4,PKL-6,-9,9),bx(7.4,(zA+zB)/2,.4,PKL-6,-9,9)];
- {const r=manRng((i+1)*5531),sd=r()<.5?1:-1,tops=[.45,1.05,.9,1.35,.75],pil=[];
+ {const r=manRng((i+1)*5531),sd=r()<.5?1:-1,tops=[[.45,1.05,.9,1.35,.75],[.3,.8,1.1,1.5,.9],[.7,.3,.8,1.3,.6]][i%3] /* tres formas: zigzag, escalera y valle */,pil=[];
   for(let j=0;j<5;j++){const z=zB-5.3-j*2.7,x=(j%2?-1:1)*sd*(.7+r()*.6),y=tops[j]+(r()-.5)*.2;pil.push([x,z,y])}
   /* cuanto más avanzado el mundo, pilares más chicos y plataforma más rápida */const dif=Math.min(1,i/15),ps=1.3-dif*.3;
   pil.forEach(([x,z,y],j)=>{if(j===2)return;L.ground.push(bx(x,z,ps,ps,y-1,1))});
