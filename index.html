@@ -3384,7 +3384,26 @@ function manPages(V){const pg=[];
  V.fill.forEach(k=>pg.push(MAN_FILL[k]));return pg}
 const MAN={on:false,pg:0,pages:null,i:-1};
 /* el manual es una guía con un capítulo por mundo; se abre en el capítulo del mundo que están jugando */
-function manChapter(c){const V=(level&&c===level.i&&level.manV)?level.manV:manVariant(c);MAN.ch=c;MAN.V=V;const W=LEVELS[c].name.replace(/^\d+\s*·\s*/,''),body=manPages(V),cur=level&&c===level.i;
+/* cómo se juega cada mundo: explica cada mecanismo que tiene, sin decir qué hacer con él */
+function worldHow(L){const A=k=>(L[k]||[]).length>0,it=[],ops=new Set((L.gates||[]).map(g=>g.op)),tch=document.body.classList.contains('touch');
+ const li=(t,d)=>it.push('<li><b>'+t+':</b> '+d+'</li>');
+ if(A('plates')&&!L.boss)li('Placas','se hunden con el peso de un jugador o de una caja y encienden su color mientras algo está encima. Si se quita el peso, se apagan.'+(L.plates.some(p=>p.need>1)?' Las placas grandes necesitan <b>dos cosas encima</b> al mismo tiempo.':''));
+ if((L.buttons||[]).some(b=>b.time))li('Botones con reloj','al pisarlos, su color se queda encendido unos segundos aunque se bajen. La aguja marca cuánto falta y suena en los últimos 3 segundos.');
+ if(A('gates')){const d={and:'<b>Y</b> se enciende solo si <b>todas</b> sus entradas están encendidas',or:'<b>O</b> se enciende con <b>al menos una</b> entrada encendida',not:'<b>NO</b> funciona al revés: se enciende cuando su entrada está <b>apagada</b>',xor:'<b>SOLO 1</b> se enciende cuando <b>exactamente una</b> de sus entradas está encendida'};
+  li('Compuertas lógicas','son pilares que reciben colores por cables y encienden otro color. '+['and','or','not','xor'].filter(o=>ops.has(o)).map(o=>d[o]).join('; ')+'. Las lucecitas de cada compuerta muestran qué entradas le llegan. Sigan los cables con la vista: una compuerta puede alimentar a otra.')}
+ if(A('doors'))li('Puertas','se abren mientras su color esté encendido y se cierran apenas se apaga.'+(L.doors.some(d=>Array.isArray(d.on))?' Una puerta con dos colores necesita los dos encendidos a la vez.':''));
+ if(A('bridges'))li('Puentes','aparecen mientras su color esté encendido. Si se apaga, desaparecen aunque haya alguien encima.');
+ if(A('lifts'))li('Ascensores','suben cuando su color se enciende y bajan cuando se apaga.'+(L.lifts.some(d=>d.dial)?' Los que tienen rueda se quedan a la altura que marca el número de su rueda.':''));
+ if(A('movers'))li('Plataformas que se mueven','van y vienen'+(L.movers.some(d=>d.on)?'; algunas solo se mueven mientras su color esté encendido':' solas')+'. Si se paran encima, los llevan.');
+ if(A('crates'))li('Cajas','se agarran y se sueltan con '+(tch?'el botón Agarrar':'F (jugador 1) o Shift derecho (jugador 2)')+'. Al soltarla queda delante de ustedes. Sirve para dejar una placa presionada o como escalón. Si cae al vacío, vuelve a su lugar.');
+ if(A('pads'))li('Resortes','al pisarlos los lanzan hacia arriba.'+(L.pads.some(d=>d.dial)?' Un resorte con rueda lanza más alto cuanto mayor es el número de su rueda.':''));
+ if(A('lasers'))li('Rayos y prismas','cada emisor lanza un rayo en línea recta. Un prisma desvía el rayo hacia donde apunta su flecha. Se puede cargar, y al soltarlo queda apuntando hacia donde mira quien lo suelta.'+((L.crates||[]).some(c=>c.fixed)?' Los prismas fijos giran con su rueda.':'')+' Cuando un rayo toca un receptor, el receptor enciende su color. Los jugadores y las cajas cortan el rayo.');
+ if(A('sockets'))li('Engranajes','pongan un engranaje sobre su base y la base enciende su color. Si lo sacan, se apaga.');
+ if(A('sums'))li('Sumas','cada placa vale un número; el cartel suma las placas presionadas y se enciende cuando llega justo al total.');
+ if(L.water)li('Agua','cada vez que llegan a un punto de control, el agua sube un poco. Si los tapa, vuelven al último punto de control.'+(L.flood?' En este mundo el agua <b>no espera</b>: sube sola, despacio, todo el tiempo.':''));
+ if(L.boss)li('El búho','se le gana con las placas amarillas del piso. En cada momento brilla una fila de dos placas: si los dos las pisan al mismo tiempo durante un momento, el búho queda mareado y pierde un corazón. Si tardan, la fila cambia. Antes de cada picada marca un círculo rojo en el piso: salgan de ahí. Tiene 6 corazones, y después del tercero también hay que dejar una caja en la placa del centro.');
+ return '<p>Primero están las <b>11 puertas</b> (ver las páginas siguientes). Detrás de ellas sigue el resto del mundo, que se termina cuando <b>los dos</b> llegan a la meta del final.</p>'+(it.length?'<p>Esto es lo que van a encontrar y cómo funciona. No dice qué hacer con cada cosa: eso lo tienen que descubrir juntos.</p><ul>'+it.join('')+'</ul>':'<p>En este mundo casi todo está en las 11 puertas.</p>')+'<p class="mwarn">Casi nada se puede hacer solo: hablen todo el tiempo y cuenten lo que ve cada uno.</p>'}
+function manChapter(c){const V=(level&&c===level.i&&level.manV)?level.manV:manVariant(c);MAN.ch=c;MAN.V=V;const W=LEVELS[c].name.replace(/^\d+\s*·\s*/,''),body=[['Cómo se juega este mundo',LEVELS[c].how0||worldHow(LEVELS[c])],...manPages(V)],cur=level&&c===level.i;
  const cover=['','<p class="mchap">Capítulo '+(c+1)+'</p><h2 class="mchapt">'+W+'</h2><p>Esta es la guía del <b>mundo '+(c+1)+'</b>. Sus reglas solo sirven en este mundo.</p>'+
   (cur?'<p class="mnow">✦ Están jugando este mundo: este es su capítulo.</p>':'<p class="mnow">Ahora están en el mundo '+(level.i+1)+'. Su guía es el <a href="#" data-ch="'+level.i+'">capítulo '+(level.i+1)+'</a>.</p>')+
   '<p>En este capítulo:</p><ol class="mchidx">'+body.map((q,k)=>'<li><a href="#" data-pg="'+(k+1)+'">'+q[0]+'</a></li>').join('')+'</ol>'];
@@ -3415,7 +3434,7 @@ function smartDecoys(P,V,S_,n,seed){const r=manRng(seed),W=P.word,out=[],N=S_.sh
  [...W].forEach(ch=>{const k0=ix(ch),enc=w26(V.back?k0+N:k0-N);add(w26(V.back?ix(enc)+N:ix(enc)-N));add(enc);
   const kk=T_.indexOf(enc);['A','B','C','D'].filter(t=>t!==S_.tb).forEach(t=>{const e2=V.tables[t][kk];if(MAN_AB.includes(e2))add(w26(V.back?ix(e2)-N:ix(e2)+N))})});
  const sh=manShuffle(r,out).slice(0,n),pool=manShuffle(r,MAN_AB.split('').filter(ch=>!W.includes(ch)&&!sh.includes(ch)));while(sh.length<n)sh.push(pool.pop());return sh}
-function expandRooms(L,i){if(L._rooms)return;L._rooms=true;L.ante=true;const V=manVariant(i);L.manV=V;
+function expandRooms(L,i){if(L._rooms)return;try{L.how0=worldHow(L)}catch(e){console.warn(e)}L._rooms=true;L.ante=true;const V=manVariant(i);L.manV=V;
  ['notes','dials','words','slots','crates','plates','gates','doors','walls','movers'].forEach(k=>L[k]=L[k]||[]);
  const zf=Math.max(...L.ground.map(b=>b.max[2])),N=MAN_DOORS.length,len=N*MAN_RL+PKL;L.spawn0=L.spawn;
  /* parkour (puerta VI): un abismo con pilares entre la sala V y la siguiente */
@@ -3424,8 +3443,9 @@ function expandRooms(L,i){if(L._rooms)return;L._rooms=true;L.ante=true;const V=m
  L.walls=[...L.walls,bx(-7.4,zf+(len+.6)/2,.4,len+.6,0,4.4),bx(7.4,zf+(len+.6)/2,.4,len+.6,0,4.4),bx(-7.4,(zA+zB)/2,.4,PKL-6,-9,9),bx(7.4,(zA+zB)/2,.4,PKL-6,-9,9)];
  {const r=manRng((i+1)*5531),sd=r()<.5?1:-1,tops=[.45,1.05,.9,1.35,.75],pil=[];
   for(let j=0;j<5;j++){const z=zB-5.3-j*2.7,x=(j%2?-1:1)*sd*(.7+r()*.6),y=tops[j]+(r()-.5)*.2;pil.push([x,z,y])}
-  pil.forEach(([x,z,y],j)=>{if(j===2)return;L.ground.push(bx(x,z,1.25,1.25,y-1,1))});
-  const mv_=pil[2];L.movers.push({x0:-2.4,z0:mv_[1],x1:2.4,z1:mv_[1],w:1.5,d:1.5,y:mv_[2],period:3.6+r()*1.2,pk:1});
+  /* cuanto más avanzado el mundo, pilares más chicos y plataforma más rápida */const dif=Math.min(1,i/15),ps=1.3-dif*.3;
+  pil.forEach(([x,z,y],j)=>{if(j===2)return;L.ground.push(bx(x,z,ps,ps,y-1,1))});
+  const mv_=pil[2];L.movers.push({x0:-2.4,z0:mv_[1],x1:2.4,z1:mv_[1],w:1.5-dif*.2,d:1.5-dif*.2,y:mv_[2],period:4.6-dif*1.2+r()*.6,pk:1});
   L.walls.push(bx(-6.75,zA,10.5,.6,0,4.4),bx(6.75,zA,10.5,.6,0,4.4));L.doors.push({b:bx(0,zA,3,.6,0,4.4),on:'pz6p'});LINK['pz6p']='#ffffff';
   L.pk={zA,zB,pil}}
  L.rooms=[];const fams=manShuffle(manRng((i+1)*4243),SEQ_FAMS);
