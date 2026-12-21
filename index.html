@@ -956,6 +956,10 @@ const R=(()=>{const tries=[{antialias:!mobile,powerPreference:'high-performance'
  const cl=$('covls');if(cl)cl.textContent=msg;const cb=$('covbar');if(cb)cb.style.width='0';const lb=$('loading');if(lb){const sm=lb.querySelector('small');if(sm)sm.textContent=msg}
  throw new Error('no webgl')})();
 /* calidad gráfica: 2 alta, 1 media, 0 baja (se guarda en este dispositivo) */
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();try{toast('Recuperando los gráficos…')}catch{}},false);
+canvas.addEventListener('webglcontextrestored',()=>{try{if(!level)return;const keep={ro:Object.assign({},level.roomOpen),pk:level.pkOpen,ante:level.anteOpen,pos:{}};for(const k in players)keep.pos[k]=[...players[k].pos];
+ TEXQ.seen=new WeakSet();buildLevel(S.lv);Object.assign(level.roomOpen,keep.ro);level.pkOpen=keep.pk;level.anteOpen=keep.ante;for(const k in players)if(keep.pos[k]){players[k].pos=keep.pos[k];players[k].vel=[0,0,0]}
+ R.shadowMap.needsUpdate=true;toast('Listo, sigan jugando')}catch(e){console.warn(e)}},false);
 const GFX={q:mobile?1:2,auto:0};try{const v=localStorage.getItem('nyr-gfx');if(v!==null&&+v>=0&&+v<=2)GFX.q=+v}catch{}
 const GFXN=['Baja','Media','Alta'];
 const BLM={thr:.68,str:1,tint:new T.Vector3(1,1,1),set(Q){const t={torch:[.8,.9],pendant:[.82,.8],sun:[.95,.45],neon:[.7,1.1],skylight:[.93,.55],candle:[.78,.95],lava:[.76,1],crystal:[.7,1.1],lantern:[.74,1]}[Q.src]||[.82,.8];
@@ -2131,7 +2135,7 @@ function looksMesh(look){let m;
  [-1,1].forEach(sd=>{const cp=new T.Mesh(new T.CylinderGeometry(CS*.66,CS*.66,.09,3),brass);cp.rotation.y=Math.PI/6;cp.position.y=sd*CS*.445;m.add(outline(cp,.025))});
  for(let k=0;k<3;k++){const a=Math.PI/6+k*Math.PI*2/3,post=new T.Mesh(new T.CylinderGeometry(.035,.035,CS*.82,6),brass);post.position.set(Math.sin(a)*CS*.6,0,Math.cos(a)*CS*.6);m.add(post)}
  return m}
-function buildLevel(i){lvlStart=performance.now();
+function buildLevel(i){lvlStart=performance.now();setTimeout(texQueue,0);
  disposeWorld();scene.remove(world);world=new T.Group();scene.add(world);
  const L=LEVELS[i];try{expandRooms(L,i)}catch(e){console.warn(e)}{const tm=$('tomanual');if(tm)tm.hidden=!L.rooms||(S.mode==='online'&&active!=='nubi')}
  level={L,i,solids:[],doors:[],bridges:[],lifts:[],movers:[],plates:[],buttons:[],crates:[],cracks:[],winds:[],lasers:[],receivers:[],pads:[],sums:[],slots:[],words:[],sockets:[],dials:[],notes:[],goal:L.goal,on:{},cps:L.cps};
@@ -2642,7 +2646,15 @@ COV.el.addEventListener('pointerdown',e=>{e.preventDefault();if(!LOAD.done)retur
 addEventListener('keydown',e=>{if(COV.on){e.preventDefault();e.stopImmediatePropagation();if(LOAD.done)coverClose()}},true);
 /* navegadores sin eventos de puntero (iPhone viejos): también se entra tocando */
 if(!window.PointerEvent){['touchend','click'].forEach(t=>COV.el.addEventListener(t,e=>{if(!LOAD.done)return;e.preventDefault();coverClose()}))}
-function loop(t){requestAnimationFrame(loop);
+/* si algo falla en un cuadro, el juego sigue (antes se quedaba congelado) */
+const LERR={n:0,shown:false};
+function loop(t){requestAnimationFrame(loop);try{loopB(t);LERR.n=0}catch(e){LERR.n++;if(LERR.n<4)console.warn(e);last=t}
+ try{texWarm()}catch{}}
+/* las texturas de las salas se suben de a poco, para que abrir una puerta no trabe el juego */
+const TEXQ={list:[],seen:new WeakSet()};
+function texQueue(){TEXQ.list=[];if(!world)return;world.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];ms.forEach(m=>{if(m&&m.map&&!TEXQ.seen.has(m.map)){TEXQ.seen.add(m.map);TEXQ.list.push(m.map)}})})}
+function texWarm(){if(!TEXQ.list.length||!R.initTexture)return;const n=mobile?2:4;for(let k=0;k<n&&TEXQ.list.length;k++){const t=TEXQ.list.shift();if(t&&t.image)R.initTexture(t)}}
+function loopB(t){
  perf(t-last);
  const dt=(PZ.on||PH.on)&&S.mode!=='online'&&playing?0:Math.min(.066,Math.max(0,(t-last)/1000));last=t;time+=dt;swayU.value=time;cloudDrift();animBirds(dt);
  if(level){level.star.rotation.y+=dt*1.5;level.star.position.y=level.gc[1]+2.2+Math.sin(time*2)*.15;animDecor(dt);
