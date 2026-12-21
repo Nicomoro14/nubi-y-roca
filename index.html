@@ -2100,7 +2100,7 @@ function spawnOf(p){const cp=p.cpi>=0&&level.cps[p.cpi];if(cp)return[cp.p[0]+(p.
 function respawn(p,fell){ppos(p,fell&&p.safe?[p.safe[0],p.safe[1]+.05,p.safe[2]]:spawnOf(p));if(fell){voice(p,'ay');fallReact(p)}emit(p.pos[0],p.pos[1]+.6,p.pos[2],p.ch==='nubi'?'#cfe9ff':'#ffb27a',16,2,2,.7)}
 function crBox(cr){const b=cr.box;b.min[0]=cr.pos[0]-cr.w/2;b.min[1]=cr.pos[1];b.min[2]=cr.pos[2]-cr.d/2;b.max[0]=cr.pos[0]+cr.w/2;b.max[1]=cr.pos[1]+cr.h;b.max[2]=cr.pos[2]+cr.d/2}
 
-function disposeWorld(){world.traverse(o=>{if(o.geometry)o.geometry.dispose()});disp.forEach(x=>{x.dispose();try{if(x.freeCv&&x.image&&x.image.width){x.image.width=x.image.height=0}}catch{}});disp=[]}
+function disposeWorld(){CULL.items=[];world.traverse(o=>{if(o.geometry)o.geometry.dispose()});disp.forEach(x=>{x.dispose();try{if(x.freeCv&&x.image&&x.image.width){x.image.width=x.image.height=0}}catch{}});disp=[]}
 
 function drawBtn(b){const x=b.cv.getContext('2d');x.clearRect(0,0,128,128);const f=b.timer/b.time;
  x.fillStyle='#fffaf0';x.beginPath();x.arc(64,64,58,0,7);x.fill();x.lineWidth=6;x.strokeStyle='#15121c';x.stroke();
@@ -2275,6 +2275,7 @@ function buildLevel(i){lvlStart=performance.now();setTimeout(texQueue,0);
  $('lvname').textContent=L.name;refreshTexts();try{updBossHud()}catch{}$('lvnum').textContent='Mundo '+(i+1)+' de '+LEVELS.length;
  goalT=0;cele=0;camYaw=yaw=0;pitchG=0;for(const k in lyaw)lyaw[k].t=lyaw[k].c=lyaw[k].p=0;
  try{level.merged=mergeStatic()}catch(e){console.warn('merge',e)}
+ try{cullSetup()}catch(e){console.warn('cull',e);CULL.items=[]}
 }
 
 /* ---------- física ---------- */
@@ -2655,7 +2656,7 @@ const TEXQ={list:[],seen:new WeakSet()};
 function texQueue(){TEXQ.list=[];if(!world)return;world.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];ms.forEach(m=>{if(m&&m.map&&!TEXQ.seen.has(m.map)){TEXQ.seen.add(m.map);TEXQ.list.push(m.map)}})})}
 function texWarm(){if(!TEXQ.list.length||!R.initTexture)return;const n=mobile?2:4;for(let k=0;k<n&&TEXQ.list.length;k++){const t=TEXQ.list.shift();if(t&&t.image)R.initTexture(t)}}
 function loopB(t){
- perf(t-last);
+ perf(t-last);try{if(playing)cullStep();else cullReset()}catch{}
  const dt=(PZ.on||PH.on)&&S.mode!=='online'&&playing?0:Math.min(.066,Math.max(0,(t-last)/1000));last=t;time+=dt;swayU.value=time;cloudDrift();animBirds(dt);
  if(level){level.star.rotation.y+=dt*1.5;level.star.position.y=level.gc[1]+2.2+Math.sin(time*2)*.15;animDecor(dt);
   world.children.forEach(o=>{if(o.userData.bob!==undefined)o.position.y+=Math.sin(time+o.userData.bob)*dt*.2})}
@@ -3341,21 +3342,44 @@ function mergeStatic(){if(!level||!world)return 0;
  const use=new Map();world.traverse(o=>{if(o.geometry)use.set(o.geometry,(use.get(o.geometry)||0)+1)});
  const ok=o=>o.isMesh&&!o.isInstancedMesh&&!dyn.has(o)&&o.visible&&o.layers.mask===1&&o.userData.bob===undefined&&o.geometry&&o.geometry.attributes.position&&o.geometry.attributes.normal&&
   [].concat(o.material).every(m=>m&&!m.transparent&&m!==bannerM&&!m.morphTargets);
+ /* materiales que usa algo que se mueve o cambia: esos no se tocan */
+ const dynM=new Set();dyn.forEach(x=>{if(x.material)[].concat(x.material).forEach(m=>dynM.add(m))});
+ /* transparentes que en realidad son opacos (sin textura y opacidad 1): se dibujan como opacos, se ve igual */
+ world.traverse(o=>{if(!o.isMesh||dyn.has(o)||o.isInstancedMesh)return;[].concat(o.material).forEach(m=>{if(m&&m.transparent&&!dynM.has(m)&&(m.opacity==null||m.opacity>=.999)&&!m.map&&!m.alphaMap&&m.depthWrite!==false&&!m.isSpriteMaterial&&!m.isPointsMaterial){m.transparent=false;m.needsUpdate=true}})});
  const cand=[];world.children.forEach(o=>{if(!dyn.has(o)&&ok(o))cand.push(o)});
  if(cand.length<6)return 0;
+ /* misma apariencia = mismo material (solo entre objetos fijos) */
+ const sig=m=>{if(dynM.has(m))return m.uuid;try{return [m.type,m.color&&m.color.getHex(),m.emissive&&m.emissive.getHex(),m.emissiveIntensity,m.map&&m.map.uuid,m.gradientMap&&m.gradientMap.uuid,m.side,m.vertexColors,m.flatShading,m.fog,m.opacity,m.customProgramCacheKey?m.customProgramCacheKey():'',m.depthTest,m.depthWrite,m.polygonOffset,m.polygonOffsetFactor,m.polygonOffsetUnits].join(',')}catch{return m.uuid}};
+ const sigM=new Map(),bb=new T.Box3();let zoneNow='A';
  const B=new Map(),_v=new T.Vector3(),_n=new T.Vector3(),nm=new T.Matrix3();
  const push=(o)=>{o.updateMatrixWorld(true);nm.getNormalMatrix(o.matrixWorld);const geo=o.geometry,pos=geo.attributes.position,nor=geo.attributes.normal,uv=geo.attributes.uv,idx=geo.index;
   const mats=[].concat(o.material),groups=geo.groups&&geo.groups.length?geo.groups:[{start:0,count:idx?idx.count:pos.count,materialIndex:0}];
-  groups.forEach(gr=>{const mt=mats[gr.materialIndex]||mats[0];if(!mt)return;const key=mt.uuid+'|'+(o.castShadow?1:0)+(o.receiveShadow?1:0);
-   let b=B.get(key);if(!b){b={mt,cast:o.castShadow,recv:o.receiveShadow,p:[],n:[],u:[]};B.set(key,b)}
+  groups.forEach(gr=>{const mt=mats[gr.materialIndex]||mats[0];if(!mt)return;const sg=sig(mt);if(!sigM.has(sg))sigM.set(sg,mt);const key=sg+'|'+(o.castShadow?1:0)+(o.receiveShadow?1:0)+'|'+zoneNow;
+   let b=B.get(key);if(!b){b={mt:sigM.get(sg),cast:o.castShadow,recv:o.receiveShadow,p:[],n:[],u:[]};B.set(key,b)}
    for(let i=gr.start;i<gr.start+gr.count;i++){const vi=idx?idx.getX(i):i;_v.fromBufferAttribute(pos,vi).applyMatrix4(o.matrixWorld);b.p.push(_v.x,_v.y,_v.z);
     _n.fromBufferAttribute(nor,vi).applyMatrix3(nm).normalize();b.n.push(_n.x,_n.y,_n.z);if(uv)b.u.push(uv.getX(vi),uv.getY(vi));else b.u.push(0,0)}})};
  let merged=0;
- cand.forEach(o=>{const kids=o.children.filter(c=>ok(c));if(kids.length!==o.children.length)return;push(o);kids.forEach(push);merged++;
+ cand.forEach(o=>{const kids=o.children.filter(c=>ok(c));if(kids.length!==o.children.length)return;
+  bb.setFromObject(o);zoneNow=(!bb.isEmpty()&&bb.max.z-bb.min.z<MAN_RL*1.5)?String(zoneOf((bb.min.z+bb.max.z)/2)):'A';push(o);kids.forEach(push);merged++;
   o.parent.remove(o);[o,...kids].forEach(x=>{if(use.get(x.geometry)===1)x.geometry.dispose()})});
  B.forEach(b=>{const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(b.p,3));geo.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));geo.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));
-  geo.computeBoundingSphere();const m=new T.Mesh(geo,b.mt);m.castShadow=b.cast;m.receiveShadow=b.recv;m.matrixAutoUpdate=false;m.frustumCulled=false;world.add(m)});
+  geo.computeBoundingSphere();const m=new T.Mesh(geo,b.mt);m.castShadow=b.cast;m.receiveShadow=b.recv;m.matrixAutoUpdate=false;m.frustumCulled=true;world.add(m)});
  return merged}
+
+/* ---------- dibujar solo lo que puede verse: la sala donde está cada jugador (y la cámara) y las de al lado ----------
+   lo demás queda detrás de paredes y puertas; se apaga con la capa de dibujo (no se toca .visible) */
+function zoneOf(z){const rs=level&&level.L&&level.L.rooms;if(!rs||!rs.length)return 0;for(let i=0;i<rs.length;i++)if(z>=rs[i].doorZ)return i;return rs.length}
+const CULL={items:[],n:0,on:true};
+function cullReset(){CULL.items.forEach(it=>{if(!it.on){it.on=true;it.ms.forEach(x=>{x.layers.mask=x.userData._lm})}})}
+function cullSetup(){CULL.items=[];const rs=level&&level.L&&level.L.rooms;if(!rs||!world)return;const bb=new T.Box3();
+ world.children.forEach(o=>{let ok=!o.isInstancedMesh&&!o.isPoints,ms=[];o.traverse(x=>{if(x.isPoints||x.isLight||x.isInstancedMesh||(x.layers.mask!==1))ok=false;if(x.isMesh||x.isSprite||x.isLine)ms.push(x)});
+  if(!ok||!ms.length)return;bb.setFromObject(o);if(bb.isEmpty()||!isFinite(bb.min.z)||!isFinite(bb.max.z)||bb.max.z-bb.min.z>MAN_RL*1.5)return;
+  CULL.items.push({o,ms,z0:bb.min.z-o.position.z,z1:bb.max.z-o.position.z,on:true})})}
+function cullStep(){if(!CULL.items.length||++CULL.n%3)return;const rs=level.L.rooms,N=rs.length,win=[];
+ const zs=[cam.position.z];if(split&&cam2)zs.push(cam2.position.z);for(const k in players)if(players[k])zs.push(players[k].pos[2]);if(remote)zs.push(remote.pos[2]);
+ for(const z of zs){const i=zoneOf(z);win.push([i+1<N?rs[i+1].doorZ-2:-1e9,i-1>=1?rs[i-1].doorZ+MAN_RL+2:1e9])}
+ for(const it of CULL.items){const a=it.o.position.z+it.z0,b=it.o.position.z+it.z1;let v=!CULL.on;if(!v)for(const w of win)if(b>=w[0]&&a<=w[1]){v=true;break}
+  if(v!==it.on){it.on=v;if(v)it.ms.forEach(x=>{x.layers.mask=x.userData._lm});else it.ms.forEach(x=>{x.userData._lm=x.layers.mask;x.layers.mask=0})}}}
 
 
 /* ---------- compuertas lógicas: Y, O, NO y SOLO UNO, que se pueden encadenar ---------- */
