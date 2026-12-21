@@ -2100,7 +2100,7 @@ function spawnOf(p){const cp=p.cpi>=0&&level.cps[p.cpi];if(cp)return[cp.p[0]+(p.
 function respawn(p,fell){ppos(p,fell&&p.safe?[p.safe[0],p.safe[1]+.05,p.safe[2]]:spawnOf(p));if(fell){voice(p,'ay');fallReact(p)}emit(p.pos[0],p.pos[1]+.6,p.pos[2],p.ch==='nubi'?'#cfe9ff':'#ffb27a',16,2,2,.7)}
 function crBox(cr){const b=cr.box;b.min[0]=cr.pos[0]-cr.w/2;b.min[1]=cr.pos[1];b.min[2]=cr.pos[2]-cr.d/2;b.max[0]=cr.pos[0]+cr.w/2;b.max[1]=cr.pos[1]+cr.h;b.max[2]=cr.pos[2]+cr.d/2}
 
-function disposeWorld(){CULL.items=[];world.traverse(o=>{if(o.geometry)o.geometry.dispose()});disp.forEach(x=>{x.dispose();try{if(x.freeCv&&x.image&&x.image.width){x.image.width=x.image.height=0}}catch{}});disp=[]}
+function disposeWorld(){if(CULL)CULL.items=[];world.traverse(o=>{if(o.geometry)o.geometry.dispose()});disp.forEach(x=>{x.dispose();try{if(x.freeCv&&x.image&&x.image.width){x.image.width=x.image.height=0}}catch{}});disp=[]}
 
 function drawBtn(b){const x=b.cv.getContext('2d');x.clearRect(0,0,128,128);const f=b.timer/b.time;
  x.fillStyle='#fffaf0';x.beginPath();x.arc(64,64,58,0,7);x.fill();x.lineWidth=6;x.strokeStyle='#15121c';x.stroke();
@@ -2275,7 +2275,7 @@ function buildLevel(i){lvlStart=performance.now();setTimeout(texQueue,0);
  $('lvname').textContent=L.name;refreshTexts();try{updBossHud()}catch{}$('lvnum').textContent='Mundo '+(i+1)+' de '+LEVELS.length;
  goalT=0;cele=0;camYaw=yaw=0;pitchG=0;for(const k in lyaw)lyaw[k].t=lyaw[k].c=lyaw[k].p=0;
  try{level.merged=mergeStatic()}catch(e){console.warn('merge',e)}
- try{cullSetup()}catch(e){console.warn('cull',e);CULL.items=[]}
+ try{cullSetup()}catch(e){console.warn('cull',e);if(CULL)CULL.items=[]}
 }
 
 /* ---------- física ---------- */
@@ -2602,7 +2602,13 @@ function camIdle(dt){if(!level)return;const g=level.gc,Rm=level.room;
   cam.lookAt(-x*.5+Math.sin(t*.7)*1.5,fy+1.2+Math.sin(t*.4)*.3,z-14);const cz=z;sun.target.position.set(0,0,cz);sun.position.copy(sun.target.position).addScaledVector(SUNDIR,30);return}
  const cz=(level.L.spawn.nubi[2]+g[2])/2;sun.target.position.set(0,0,cz);sun.position.copy(sun.target.position).addScaledVector(SUNDIR,30)}
 /* primera persona: la cámara va en los ojos de cada jugador */
-function fpCam(c,p,yw,pt){const bob=p.onGround&&Math.hypot(p.vel[0],p.vel[2])>.5?Math.sin(p.walk*Math.PI)*.04:0;const e=[p.pos[0],p.pos[1]+1.0+bob,p.pos[2]];c.position.set(e[0],e[1],e[2]);
+function fpCam(c,p,yw,pt){
+ /* vaivén suave al caminar (antes era muy rápido y la pantalla temblaba) y altura de los ojos sin saltos bruscos */
+ const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-(p.camT||now))/1000));p.camT=now;
+ const mv=p.onGround&&Math.hypot(p.vel[0],p.vel[2])>.5;p.bobA=(p.bobA||0)+((mv?1:0)-(p.bobA||0))*Math.min(1,dt*6);p.bobPh=((p.bobPh||0)+dt*Math.PI*2*1.7*(mv?1:p.bobA))%(Math.PI*2);
+ const bob=Math.sin(p.bobPh)*.018*p.bobA,ty=p.pos[1]+1.0;
+ if(p.eyeY==null||!p.onGround||Math.abs(ty-p.eyeY)>.8||dt===0)p.eyeY=ty;else p.eyeY+=(ty-p.eyeY)*Math.min(1,dt*18);
+ const e=[p.pos[0],p.eyeY+bob,p.pos[2]];c.position.set(e[0],e[1],e[2]);
  const fx=-Math.sin(yw),fz=-Math.cos(yw),cp=Math.cos(pt);c.lookAt(e[0]+fx*cp,e[1]+Math.sin(pt),e[2]+fz*cp)}
 function follow(c,pos,dt,dist=9,h=6,yw=camYaw){tv.set(pos[0]+Math.sin(yw)*dist,pos[1]+h,pos[2]+Math.cos(yw)*dist);c.position.lerp(tv,Math.min(1,dt*6));c.lookAt(pos[0],pos[1]+1,pos[2])}
 /* calidad automática: si el equipo va lento, baja resolución y luego sombras */
@@ -3369,7 +3375,7 @@ function mergeStatic(){if(!level||!world)return 0;
 /* ---------- dibujar solo lo que puede verse: la sala donde está cada jugador (y la cámara) y las de al lado ----------
    lo demás queda detrás de paredes y puertas; se apaga con la capa de dibujo (no se toca .visible) */
 function zoneOf(z){const rs=level&&level.L&&level.L.rooms;if(!rs||!rs.length)return 0;for(let i=0;i<rs.length;i++)if(z>=rs[i].doorZ)return i;return rs.length}
-const CULL={items:[],n:0,on:true};
+var CULL={items:[],n:0,on:true};
 function cullReset(){CULL.items.forEach(it=>{if(!it.on){it.on=true;it.ms.forEach(x=>{x.layers.mask=x.userData._lm})}})}
 function cullSetup(){CULL.items=[];const rs=level&&level.L&&level.L.rooms;if(!rs||!world)return;const bb=new T.Box3();
  world.children.forEach(o=>{let ok=!o.isInstancedMesh&&!o.isPoints,ms=[];o.traverse(x=>{if(x.isPoints||x.isLight||x.isInstancedMesh||(x.layers.mask!==1))ok=false;if(x.isMesh||x.isSprite||x.isLine)ms.push(x)});
