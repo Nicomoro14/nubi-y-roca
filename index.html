@@ -607,13 +607,13 @@ function seqMake(fam,r,V){const ri=(a,b)=>a+Math.floor(r()*(b-a+1)),A=MAN_AB,dot
    if(ps.length===4)o={l:[ps.slice(0,3).map(p=>A[p]+' → '+A[F(p)]).join(dot),A[ps[3]]+' → ?'],k:'l',ans:A[F(ps[3])]}}
   if(o){o.fam=fam;return o}}
  return{l:['2 · 4 · 6 · 8 · ?'],k:'n',ans:10,fam:'ni'}}
-/* qué botón confirma (0 izquierda, 1 medio, 2 derecha, mirando hacia la puerta) */
+/* qué botón confirma: siempre por COLOR (los colores cambian de lugar en cada puerta, así que ni el color ni la posición delatan nada) */
 const MAN_BTN=[
- ['Si la serie tiene alguna <b>vocal</b>, el botón del <b>medio</b>; si no, el de la <b>izquierda</b>.',(c,cols)=>c.vowel?1:0],
- ['Si la luz <b>azul</b> está apagada, el botón de la <b>derecha</b>; si no, el del <b>medio</b>.',(c,cols)=>!c.A?2:1],
- ['El botón del <b>color de la primera luz encendida</b>, revisando roja, azul y verde en ese orden. Si no hay ninguna encendida, el botón <b>verde</b>.',(c,cols)=>cols.indexOf(c.R?'r':c.A?'a':'v')],
- ['Si la suma de las cifras de la serie es <b>mayor que 15</b>, el botón de la <b>izquierda</b>; si no, el de la <b>derecha</b>.',(c,cols)=>c.sum>15?0:2],
- ['Si la luz <b>verde</b> está encendida, el botón <b>rojo</b>; si no, el botón <b>verde</b>.',(c,cols)=>cols.indexOf(c.V?'r':'v')]];
+ ['Si la serie tiene alguna <b>vocal</b>, el botón <b>azul</b>. Si no, y la serie termina en <b>cifra</b>, el <b>rojo</b>. En cualquier otro caso, el <b>verde</b>.',(c,cols)=>cols.indexOf(c.vowel?'a':c.endD?'r':'v')],
+ ['Cuenten las luces encendidas: <b>ninguna o una</b>, el botón <b>verde</b>; <b>dos</b>, el <b>rojo</b>; <b>tres</b>, el <b>azul</b>.',(c,cols)=>cols.indexOf(c.n<=1?'v':c.n===2?'r':'a')],
+ ['El botón del <b>color de la primera luz encendida</b>, revisando roja, azul y verde en ese orden. Si no hay ninguna encendida, el <b>verde</b>.',(c,cols)=>cols.indexOf(c.R?'r':c.A?'a':'v')],
+ ['Sumen las cifras de la serie: <b>menos de 12</b>, el botón <b>rojo</b>; <b>de 12 a 17</b>, el <b>verde</b>; <b>18 o más</b>, el <b>azul</b>.',(c,cols)=>cols.indexOf(c.sum<12?'r':c.sum<=17?'v':'a')],
+ ['Miren la <b>última cifra</b> de la serie: <b>0 a 3</b>, el botón <b>azul</b>; <b>4 a 6</b>, el <b>rojo</b>; <b>7 a 9</b>, el <b>verde</b>.',(c,cols)=>{const d=c.dig[c.dig.length-1];return cols.indexOf(d<=3?'a':d<=6?'r':'v')}]];
 const MAN_RL=19;
 /* datos de cada puerta: serie, luces, palabra y la cifra de la mirada (cambian por mundo y por puerta) */
 function manRoomData(i,k){const r=manRng((i+1)*104729+k*7919+7),L=()=>manPick(r,'BCDFGHJKLMNPQRSTVWXZAEU'.split('')),D=()=>String(Math.floor(r()*10));
@@ -3173,7 +3173,7 @@ function manPages(V){const pg=[];
  <p class="mwarn">Las secciones con ✦ pueden no servir para todas las puertas. Léelas igual: alguna cambia una regla.</p>`]);
  pg.push(['Las 10 puertas','<p>Cada puerta pide una parte distinta de este manual. <b>Además</b>, en todas hay que resolver el acertijo de piedra y confirmar con el botón correcto.</p><ul>'+MAN_DOORS.map((d,q)=>'<li><b>'+MAN_ROMAN[q]+'</b> · '+d[1].replace('{r}',Math.floor(V.cell/6)+1).replace('{c}',V.cell%6+1)+'</li>').join('')+'</ul><p class="mwarn">Pisar una placa trampa traba la puerta durante 15 segundos.</p>']);
  pg.push(['El acertijo de piedra','<p>En la pared del fondo de cada sala hay una piedra con una <b>secuencia</b>, una <b>analogía</b> o un <b>código</b>. Hay que encontrar lo que va en el lugar del <b>?</b>.</p><ul><li>Si la respuesta es un <b>número</b>, va en las dos <b>ruedas de piedra</b>: mirando la piedra, la de la izquierda lleva las <b>decenas</b> y la de la derecha las <b>unidades</b> (el 7 es 0 y 7).</li><li>Si es una <b>letra</b>, pongan la caja de esa letra en la <b>casilla de piedra</b>.</li></ul><p>Algunas piedras usan las tablas de este manual: sus coordenadas se leen igual que los pares del mensaje (Paso 2).</p><p class="mwarn">Nada en la sala avisa si la respuesta está bien. Lo van a saber recién al pisar el botón.</p>']);
- pg.push(['Los botones','<p>Junto a cada puerta hay <b>tres botones</b> de colores. Izquierda, medio y derecha se cuentan <b>mirando hacia la puerta</b>. Solo uno confirma:</p><p><b>'+MAN_BTN[V.btn][0]+'</b></p><p>Si pisan un botón equivocado, o el correcto cuando algo todavía no está listo, la puerta se <b>traba</b>: 15 segundos la primera vez y 15 más por cada error.</p>']);
+ pg.push(['Los botones','<p>Junto a cada puerta hay <b>tres botones</b>: uno rojo, uno azul y uno verde. Su orden cambia en cada puerta, así que no se fíen del lugar ni del color de la puerta anterior. Solo uno confirma:</p><p><b>'+MAN_BTN[V.btn][0]+'</b></p><p>Si pisan un botón equivocado, o el correcto cuando algo todavía no está listo, la puerta se <b>traba</b>: 15 segundos la primera vez y 15 más por cada error.</p>']);
  pg.push(['Paso 1 · Elegir la tabla','<p>Revisa las reglas <b>en orden</b> y usa la <b>primera</b> que se cumpla:</p><ol>'+V.conds.map(([k,t])=>'<li>Si '+MAN_COND[k][0]+' → <b>Tabla '+t+'</b>.</li>').join('')+'<li>En cualquier otro caso → <b>Tabla '+V.elseT+'</b>.</li></ol>']);
  pg.push(['Paso 2 · El desplazamiento','<p>Calcula el número <b>N</b>:</p><ol><li>'+MAN_BASE[V.base][0]+'</li>'+V.mods.map(k=>'<li>'+MAN_MOD[k][0]+'</li>').join('')+'<li>Si el resultado es negativo, súmale 26 las veces necesarias; si es 26 o más, réstale 26 hasta que quede entre 0 y 25.</li></ol>'+
   '<p>Para descifrar: cada par del mensaje es <b>'+(V.colFirst?'columna y fila':'fila y columna')+'</b> de la tabla elegida. A la letra que obtengas, <b>'+(V.back?'retrocédela':'avánzala')+' N lugares</b> en el abecedario (26 letras, sin Ñ). '+(V.back?'Antes de la A viene la Z.':'Después de la Z viene la A.')+'</p><p>Arma la palabra con las <b>cajas de letras</b> en las casillas numeradas. Sobran cajas.</p>']);
