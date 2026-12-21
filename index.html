@@ -3499,7 +3499,7 @@ function expandRooms(L,i){if(L._rooms)return;try{L.how0=worldHow(L)}catch(e){con
    L.dials.slice(n0.dials).forEach(o=>o.x=o.x>5?-1:o.x-4.4);
    L.plates.slice(n0.plates).forEach(o=>{o.x=-6.2;if(lz(o.z)<-12)o.z+=1.2});P.badges.forEach(q=>{q[0]=-6.2;if(lz(q[1])<-12)q[1]+=1.2});
    P.at=[3.9,P.at[1]];P.lamps=[P.lamps[0],P.lamps[1],1.05];
-   L.walls.push(bx(0,zd+16-6.5,.4,18.4,0,4.4))}
+   L.walls.push(bx(0,zd+16-7.1,.4,17.2,0,4.4))} /* la pared empieza 1,5 m después de la puerta: los dos entran y cada uno elige su lado */
   L.rooms.push(P)}
  const z1=L.rooms[0].doorZ;L.walls.push(bx(0,z1+18.8,15.2,.4,0,4.4));L.spawn={nubi:[-1.5,0,z1+17],roca:[1.5,0,z1+17]}}
 function sTex(fn,W,H){const s=mobile?.62:1;return signTex((x,w,h)=>{x.save();x.scale(s,s);fn(x,W,H);x.restore()},Math.round(W*s),Math.round(H*s))}
@@ -3562,7 +3562,7 @@ function buildRooms(L){if(!L.rooms)return;const V=L.manV;level.manV=V;level.room
   if(P.split){const st=sTex((x,w,h)=>{x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.font='700 58px Fredoka, sans-serif';x.lineWidth=11;x.strokeStyle='rgba(21,18,28,.9)';
     [['◀ Manual',w*.25,'#ffd36b'],['Mural ▶',w*.75,'#8fd8ff']].forEach(([t,xx,col])=>{x.strokeText(t,xx,h*.36);x.fillStyle=col;x.fillText(t,xx,h*.36)});
     x.font='600 34px Fredoka, sans-serif';x.lineWidth=8;[[roleName(MAN_READER),w*.25],[roleName(MURAL_VIEWER),w*.75]].forEach(([t,xx])=>{x.strokeText(t,xx,h*.76);x.fillStyle='#fffaf0';x.fillText(t,xx,h*.76)})},640,180);st.draw();
-   signPlane(st,0,2.75,P.Z0+2.95,3.4,.96,0)}
+   signPlane(st,0,2.75,P.Z0+1.56,3.4,.96,0)}
   P.btnObjs=P.btns.map(([bx_,bz],j)=>{const col={r:'#ff4f4f',a:'#4f8bff',v:'#4fdc6a'}[P.btnCols[j]];
    const ped=outline(new T.Mesh(new T.CylinderGeometry(.55,.65,.28,20),own(M('#6b5f50'))),.04);ped.position.set(bx_,.14,bz);world.add(ped);
    const mt=own(M(col,{emissive:C(col),emissiveIntensity:.15}));const cap=outline(new T.Mesh(new T.CylinderGeometry(.4,.4,.16,20),mt),.03);cap.position.set(bx_,.32,bz);world.add(cap);
