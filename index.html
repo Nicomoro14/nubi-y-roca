@@ -2949,7 +2949,7 @@ let WL=null;
 function wakeOn(){try{if(!navigator.wakeLock||WL||document.visibilityState!=='visible')return;navigator.wakeLock.request('screen').then(l=>{WL=l;l.addEventListener('release',()=>{if(WL===l)WL=null})}).catch(()=>{})}catch{}}
 function wakeOff(){try{if(WL)WL.release()}catch{}WL=null}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&playing)wakeOn()});
-function toMenu(){wakeOff();chatClose();if(PH.on)photoExit();if(PZ.on){PZ.on=false;$('pause').classList.remove('on')}if(document.pointerLockElement)document.exitPointerLock&&document.exitPointerLock();document.body.classList.remove('loc','onl');padEnd.forEach(f=>f());playing=false;split=false;$('divider').classList.remove('on');document.body.classList.remove('playing');$('menu').classList.add('on');
+function toMenu(){wakeOff();chatClose();if(PH.on)photoExit();try{if(MAN.on)manClose()}catch{}$('win').classList.remove('on');if(PZ.on){PZ.on=false;$('pause').classList.remove('on')}if(document.pointerLockElement)document.exitPointerLock&&document.exitPointerLock();document.body.classList.remove('loc','onl');padEnd.forEach(f=>f());playing=false;split=false;$('divider').classList.remove('on');document.body.classList.remove('playing');$('menu').classList.add('on');
  if(room){room.leave().catch(()=>{});room=null}
  if(remote){scene.remove(remote.mesh);remote=null}
  for(const k in players){scene.remove(players[k].mesh);delete players[k]}
@@ -2973,7 +2973,7 @@ $('bChars').onclick=()=>{setTab('chars');setTimeout(()=>$('for1').focus(),30)};
 $('bNames').onclick=()=>{setTab('names');setTimeout(()=>$('nmin1').focus(),30)};
 $('bCtl').onclick=()=>{setTab('ctl');setTimeout(()=>document.querySelector('#pn-ctl .back').focus(),30)};
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=goHome);
-addEventListener('keydown',e=>{if(playing||!$('menu').classList.contains('on'))return;const tg=e.target;if(tg&&tg.tagName==='INPUT'&&e.key!=='Escape')return;
+addEventListener('keydown',e=>{if(playing||!$('menu').classList.contains('on'))return;const tg=e.target;if(tg&&tg.tagName==='INPUT'&&e.key!=='Escape'&&e.key!=='ArrowDown'&&e.key!=='ArrowUp')return; /* desde un campo de texto las flechas también pasan al siguiente botón */
  if(e.key==='Escape'){if(!$('pn-play').classList.contains('on')){e.preventDefault();goHome()}return}
  if(e.key==='ArrowDown'||e.key==='ArrowUp'){const pn=document.querySelector('#menu .panel.on');const list=[...pn.querySelectorAll('button:not([disabled]),input')].filter(x=>x.offsetParent);if(!list.length)return;
   e.preventDefault();const i=list.indexOf(document.activeElement);const n=i<0?0:(i+(e.key==='ArrowDown'?1:-1)+list.length)%list.length;list[n].focus()}});
@@ -3038,7 +3038,7 @@ function pauseOpen(){if(!playing||PZ.on)return;PZ.on=true;PZ.t=performance.now()
  $('pausep').textContent=S.mode==='online'?'El juego sigue para tu compañero mientras estás en pausa.':'El juego está detenido.';
  $('pzmain').hidden=false;$('pzctlv').hidden=true;$('pause').classList.add('on');{const t=$('hinttxt'),hk=(typeof roomHere==='function'&&roomHere()||{}).k||'out';if(!level||!level.hintN||level.hintKey!==hk){t.hidden=true;t.innerHTML='';if(level){level.hintN=0;level.hintKey=hk}}}requestAnimationFrame(()=>{const b=document.querySelector('#pause .box');if(b)dirtify(b)});setTimeout(()=>$('pzres').focus(),30)}
 function pauseClose(lock){if(!PZ.on)return;PZ.on=false;$('pause').classList.remove('on');last=performance.now();
- if(lock&&!matchMedia('(pointer:coarse)').matches&&canvas.requestPointerLock){try{canvas.requestPointerLock()}catch{}}}
+ if(lock&&!matchMedia('(pointer:coarse)').matches&&canvas.requestPointerLock){try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch{}}}
 $('pzres').onclick=()=>pauseClose(true);
 $('pzctl').onclick=()=>{drawCtrls();$('pzmain').hidden=true;$('pzctlv').hidden=false;setTimeout(()=>$('pzback').focus(),30)};
 $('pzback').onclick=()=>{$('pzctlv').hidden=true;$('pzmain').hidden=false;setTimeout(()=>$('pzctl').focus(),30)};
@@ -3990,7 +3990,7 @@ addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 
 let drag=null;
-canvas.addEventListener('pointerdown',e=>{if(playing&&e.pointerType==='mouse'&&!document.pointerLockElement&&canvas.requestPointerLock){try{canvas.requestPointerLock()}catch{}}
+canvas.addEventListener('pointerdown',e=>{if(playing&&e.pointerType==='mouse'&&!document.pointerLockElement&&canvas.requestPointerLock){try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch{}}
  drag={x:e.clientX,y:e.clientY,id:e.pointerId,half:S.mode==='local'?(e.clientX<innerWidth/2?'nubi':'roca'):null};canvas.setPointerCapture(e.pointerId)});
 /* mirar con el ratón (J1 en local, tú online) */
 addEventListener('mousemove',e=>{if(!playing||document.pointerLockElement!==canvas)return;const k=.0024;
