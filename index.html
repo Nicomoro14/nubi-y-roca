@@ -2106,7 +2106,7 @@ const edges={nubi:{j:false,p:false},roca:{j:false,p:false}};
 let level=null,world=new T.Group();scene.add(world);
 const players={};let remote=null;let active='nubi';
 let yaw=0,camYaw=0,goalT=0,finished=false,time=0,shake=0,cele=0;
-const lyaw={nubi:{t:0,c:0,p:0},roca:{t:0,c:0,p:0}};let pitchG=0;const yawOf=p=>S.mode==='local'&&lyaw[p.ch]?lyaw[p.ch].c:camYaw;
+const lyaw={nubi:{t:0,c:0,p:0},roca:{t:0,c:0,p:0}};let pitchG=0;const PMAX=1.52;const yawOf=p=>S.mode==='local'&&lyaw[p.ch]?lyaw[p.ch].c:camYaw;
 let disp=[];const own=x=>(disp.push(x),x);
 const ownCv=t=>{t.freeCv=1;return own(t)};
 let powCount={sn:0,gp:0},remSeen={sn:-1,gp:-1};
@@ -2544,6 +2544,7 @@ function syncRemote(dt){
  if((q.em|0)!==(remote.emN|0)){remote.emN=q.em|0;if(q.et&&remote.lv===S.lv){bubble(remote,String(q.et),2.6,false);VOLX=1.6;voice(remote,'pick');VOLX=1}}
  chatRecv(q);
  if((q.pn|0)!==(remote.pgN|0)){remote.pgN=q.pn|0;if(Array.isArray(q.pp)&&q.pp.length===3&&remote.lv===S.lv)placePing(q.pp.map(Number),q.ch)}
+ if((q.lv|0)===S.lv&&level&&level.roomOpen){if(Array.isArray(q.ro))q.ro.forEach(k=>{k=k|0;if(k>0&&!level.roomOpen[k]){level.roomOpen[k]=true;if(level.lockT)level.lockT[k]=0}});if(q.pk&&level.L&&level.L.pk)level.pkOpen=true}
  remote.lv=q.lv|0;remote.tgt=[+q.x||0,+q.y||0,+q.z||0];remote.face=+q.r||0;remote.moving=!!q.m;
  const k=Math.min(1,dt*14);for(let i=0;i<3;i++)remote.pos[i]+=(remote.tgt[i]-remote.pos[i])*k;
  if(Math.hypot(remote.tgt[0]-remote.pos[0],remote.tgt[2]-remote.pos[2])>4)remote.pos=[...remote.tgt];
@@ -2693,7 +2694,7 @@ addEventListener('keydown',e=>{if(COV.on){e.preventDefault();e.stopImmediateProp
 if(!window.PointerEvent){['touchend','click'].forEach(t=>COV.el.addEventListener(t,e=>{if(!LOAD.done)return;e.preventDefault();coverClose()}))}
 /* si algo falla en un cuadro, el juego sigue (antes se quedaba congelado) */
 const LERR={n:0,shown:false};
-function loop(t){requestAnimationFrame(loop);try{loopB(t);LERR.n=0}catch(e){LERR.n++;if(LERR.n<4)console.warn(e);last=t}
+function loop(t){requestAnimationFrame(loop);try{loopB(t);LERR.n=0}catch(e){LERR.n++;if(LERR.n<4)console.warn(e);last=t;if(LERR.n===60&&!LERR.shown){LERR.shown=1;try{toast('Algo falló ('+String(e&&e.message||e).slice(0,70)+'). Si se queda trabado, pulsa Esc → Reiniciar.')}catch{}}}
  try{texWarm()}catch{}}
 /* las texturas de las salas se suben de a poco, para que abrir una puerta no trabe el juego */
 const TEXQ={list:[],seen:new WeakSet()};
@@ -2760,7 +2761,8 @@ function loopB(t){
   if(cratesLocal()&&level.dials.length)msg.dl=level.dials.map(d=>d.v);
   if(cratesLocal()&&level.crates.length)msg.cr=level.crates.map(c=>[...c.pos.map(v=>+v.toFixed(2)),c.held==='nubi'?1:c.held==='roca'?2:0,c.dir|0]);
   if(itMsg)msg.it=itMsg;
-  msg.cs=CHAT.cs;if(CHAT.out.length)msg.ct=CHAT.out
+  msg.cs=CHAT.cs;if(CHAT.out.length)msg.ct=CHAT.out;
+  if(level&&level.roomOpen){const ro=Object.keys(level.roomOpen).filter(k=>level.roomOpen[k]).map(Number);if(ro.length)msg.ro=ro;if(level.pkOpen)msg.pk=1}
   room.presence(msg).catch(()=>{})}
  hudNet(q);stepParticles(dt);frameEnd();
  if(PH.on&&PH.shot){PH.shot=false;photoSave()}
@@ -3128,7 +3130,7 @@ function pollPads(dt){const L=gpList();L.forEach((pd,i)=>{const pv=PADS_.prev[i]
   if(down(0))edges[r].j=true;if(down(2))edges[r].p=true;
   if(down(1))emote(pl,0);if(down(3))emote(pl,3);if(down(4))doPing(pl);
   [[12,0],[15,1],[13,2],[14,3],[6,4],[7,5]].forEach(([b,k])=>{if(down(b)){const A=animList(pl)[k];if(A)startAnim(pl,A)}});
-  const lx=dz(ax[2]),ly=dz(ax[3]);if(lx||ly){if(S.mode==='local'){const L_=lyaw[r];L_.t-=lx*dt*2.8;L_.p=Math.max(-1.25,Math.min(1.25,L_.p-ly*dt*2))}else{yaw-=lx*dt*2.8;pitchG=Math.max(-1.25,Math.min(1.25,pitchG-ly*dt*2))}}});
+  const lx=dz(ax[2]),ly=dz(ax[3]);if(lx||ly){if(S.mode==='local'){const L_=lyaw[r];L_.t-=lx*dt*2.8;L_.p=Math.max(-PMAX,Math.min(PMAX,L_.p-ly*dt*2))}else{yaw-=lx*dt*2.8;pitchG=Math.max(-PMAX,Math.min(PMAX,pitchG-ly*dt*2))}}});
  for(const k in pads)if(+k>=9&&!L[k-9])delete pads[k]}
 addEventListener('gamepadconnected',()=>toast('Mando conectado'));
 
@@ -3732,14 +3734,14 @@ function buildRooms(L){if(!L.rooms)return;const V=L.manV;level.manV=V;level.room
 /* abrir puertas (y que queden abiertas), y trabarlas si pisan una trampa */
 function stepRooms(on,onZone){const L=level&&level.L;if(!L||!L.rooms)return;const now=performance.now()/1000,ps=Object.values(players);
  L.rooms.forEach(P=>{const k=P.k,z='pz'+k,R=manNum(k);
-  const ready=P.need.every(ch=>on[ch])&&!(P.trapCh&&on[P.trapCh]);
+  const ready=(P.need||[]).every(ch=>on[ch])&&!(P.trapCh&&on[P.trapCh]);
   (P.btnObjs||[]).forEach((b,j)=>{const pr=onZone(b.zone).length>0;
    if(pr&&!b.prev&&!level.roomOpen[k]){
     if(level.lockT[k]>now){toast('La puerta '+R+' sigue trabada ('+Math.ceil(level.lockT[k]-now)+' s)');sfx('off')}
     else if(j===P.btnOk&&ready){level.roomOpen[k]=true;sfx('door');emit(b.x,.6,b.z,'#b8f5c8',24,2.5,3,.8);toast('¡Se abrió la puerta '+R+'!')}
     else{level.fails[k]=(level.fails[k]||0)+1;const t=Math.min(90,15*level.fails[k]);level.lockT[k]=now+t;toast('La puerta '+R+' no aceptó: queda trabada '+t+' segundos');sfx('off');shake=Math.max(shake,.25);emit(b.x,.6,b.z,'#ff4f4f',18,2,2.5,.7)}}
    b.prev=pr;b.cap.position.y=pr?.24:.32;b.mt.emissiveIntensity=level.lockT[k]>now&&!level.roomOpen[k]?.05:pr?.9:.15});
-  if(ps.some(p=>p.pos[2]<P.doorZ-.5))level.roomOpen[k]=true;
+  if(ps.some(p=>p&&p.pos&&p.pos[2]<P.doorZ-.5)||(remote&&remote.lv===S.lv&&remote.pos&&remote.pos[2]<P.doorZ-.5))level.roomOpen[k]=true;
   if(level.roomOpen[k])on[z]=1});
  if(L.pk){const pk=L.pk,cs=allChars();
   if(!level.pkOpen){const land=b=>{const z=(b.min[2]+b.max[2])/2;return z>pk.zA+.2&&z<pk.zA+3.2&&b.min[1]>-.4&&b.min[1]<1.5};
@@ -3935,8 +3937,8 @@ canvas.addEventListener('pointerdown',e=>{if(playing&&e.pointerType==='mouse'&&!
  drag={x:e.clientX,y:e.clientY,id:e.pointerId,half:S.mode==='local'?(e.clientX<innerWidth/2?'nubi':'roca'):null};canvas.setPointerCapture(e.pointerId)});
 /* mirar con el ratón (J1 en local, tú online) */
 addEventListener('mousemove',e=>{if(!playing||document.pointerLockElement!==canvas)return;const k=.0024;
- if(S.mode==='local'){const L_=lyaw.nubi;L_.t-=e.movementX*k;L_.c=L_.t;L_.p=Math.max(-1.25,Math.min(1.25,L_.p-e.movementY*k))}else{yaw-=e.movementX*k;camYaw=yaw;pitchG=Math.max(-1.25,Math.min(1.25,pitchG-e.movementY*k))}});
-canvas.addEventListener('pointermove',e=>{if(drag&&drag.id===e.pointerId&&!document.pointerLockElement){const d=(e.clientX-drag.x)*.006,dy=(e.clientY-drag.y)*.005;if(drag.half){const L_=lyaw[drag.half];L_.t-=d;L_.p=Math.max(-1.25,Math.min(1.25,L_.p-dy))}else{yaw-=d;pitchG=Math.max(-1.25,Math.min(1.25,pitchG-dy))}drag.x=e.clientX;drag.y=e.clientY}});
+ if(S.mode==='local'){const L_=lyaw.nubi;L_.t-=e.movementX*k;L_.c=L_.t;L_.p=Math.max(-PMAX,Math.min(PMAX,L_.p-e.movementY*k))}else{yaw-=e.movementX*k;camYaw=yaw;pitchG=Math.max(-PMAX,Math.min(PMAX,pitchG-e.movementY*k))}});
+canvas.addEventListener('pointermove',e=>{if(drag&&drag.id===e.pointerId&&!document.pointerLockElement){const d=(e.clientX-drag.x)*.006,dy=(e.clientY-drag.y)*.005;if(drag.half){const L_=lyaw[drag.half];L_.t-=d;L_.p=Math.max(-PMAX,Math.min(PMAX,L_.p-dy))}else{yaw-=d;pitchG=Math.max(-PMAX,Math.min(PMAX,pitchG-dy))}drag.x=e.clientX;drag.y=e.clientY}});
 canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
 
 function padRole(k){if(k===2)return S.mode==='local'?'roca':null;return S.mode==='local'?'nubi':active}
