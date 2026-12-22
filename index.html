@@ -2153,7 +2153,7 @@ function spawnOf(p){const cp=p.cpi>=0&&level.cps[p.cpi];if(cp)return[cp.p[0]+(p.
 function respawn(p,fell){ppos(p,fell&&p.safe?[p.safe[0],p.safe[1]+.05,p.safe[2]]:spawnOf(p));if(fell){voice(p,'ay');fallReact(p)}emit(p.pos[0],p.pos[1]+.6,p.pos[2],p.ch==='nubi'?'#cfe9ff':'#ffb27a',16,2,2,.7)}
 function crBox(cr){const b=cr.box;b.min[0]=cr.pos[0]-cr.w/2;b.min[1]=cr.pos[1];b.min[2]=cr.pos[2]-cr.d/2;b.max[0]=cr.pos[0]+cr.w/2;b.max[1]=cr.pos[1]+cr.h;b.max[2]=cr.pos[2]+cr.d/2}
 
-function disposeWorld(){if(CULL)CULL.items=[];world.traverse(o=>{if(o.geometry)o.geometry.dispose()});disp.forEach(x=>{x.dispose();try{if(x.freeCv&&x.image&&x.image.width){x.image.width=x.image.height=0}}catch{}});disp=[]}
+function disposeWorld(){if(CULL)CULL.items=[];try{TEXQ.list=[]}catch{}/* las texturas del mundo anterior ya no se suben a la tarjeta */world.traverse(o=>{if(o.geometry)o.geometry.dispose()});disp.forEach(x=>{x.dispose();try{if(x.freeCv&&x.image&&x.image.width){x.image.width=x.image.height=0}}catch{}});disp=[]}
 
 function drawBtn(b){const x=b.cv.getContext('2d');x.clearRect(0,0,128,128);const f=b.timer/b.time;
  x.fillStyle='#fffaf0';x.beginPath();x.arc(64,64,58,0,7);x.fill();x.lineWidth=6;x.strokeStyle='#15121c';x.stroke();
@@ -2589,7 +2589,7 @@ function syncRemote(dt){
  remSeen={sn:q.sn|0,gp:q.gp|0};
  return q;
 }
-function applyRemoteCrates(arr,dt){const k=Math.min(1,dt*14);level.crates.forEach((cr,i)=>{const a=arr[i];if(!Array.isArray(a))return;cr.held=a[3]===1?'nubi':a[3]===2?'roca':null;cr.dir=a[4]|0;
+function applyRemoteCrates(arr,dt){const k=Math.min(1,dt*14);level.crates.forEach((cr,i)=>{const a=arr[i];if(!Array.isArray(a))return;cr.held=a[3]===1?'nubi':a[3]===2?'roca':null;cr.dir=(a[4]|0)&3;
  if(cr.held&&players[cr.held]){followHolder(cr);return}for(let j=0;j<3;j++)cr.pos[j]+=((+a[j]||0)-cr.pos[j])*k;crBox(cr)})}
 
 /* ---------- chat entre los dos jugadores (online) ---------- */
@@ -2734,7 +2734,7 @@ function loop(t){requestAnimationFrame(loop);try{loopB(t);LERR.n=0}catch(e){LERR
 /* las texturas de las salas se suben de a poco, para que abrir una puerta no trabe el juego */
 const TEXQ={list:[],seen:new WeakSet()};
 function texQueue(){TEXQ.list=[];if(!world)return;world.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];ms.forEach(m=>{if(m&&m.map&&!TEXQ.seen.has(m.map)){TEXQ.seen.add(m.map);TEXQ.list.push(m.map)}})})}
-function texWarm(){if(!TEXQ.list.length||!R.initTexture)return;const n=mobile?2:4;for(let k=0;k<n&&TEXQ.list.length;k++){const t=TEXQ.list.shift();if(t&&t.image)R.initTexture(t)}}
+function texWarm(){if(!TEXQ.list.length||!R.initTexture)return;const n=mobile?2:4;for(let k=0;k<n&&TEXQ.list.length;k++){const t=TEXQ.list.shift();if(t&&t.image&&t.image.width>0)R.initTexture(t)}}
 function loopB(t){
  perf(t-last);try{if(playing)cullStep();else cullReset()}catch{}
  const dt=(PZ.on||PH.on)&&S.mode!=='online'&&playing?0:Math.min(.066,Math.max(0,(t-last)/1000));last=t;time+=dt;swayU.value=time;cloudDrift();animBirds(dt);
@@ -2767,7 +2767,7 @@ function loopB(t){
  if(remote&&remote.lv===S.lv){animChar(remote,dt,true);charLight(remote,dt)}
  level.crates.forEach(cr=>{if(cr.shd)placeShadow(cr.shd,cr.held?cr.m.position.x:cr.pos[0],cr.pos[1],cr.held?cr.m.position.z:cr.pos[2],1.45*(cr.sz||1),cr.box,false);const lp=cr.lp||(cr.lp=[...cr.pos]),sp=Math.hypot(cr.pos[0]-lp[0],cr.pos[2]-lp[2])/Math.max(dt,1e-3);cr.lp=[...cr.pos];
   cr.wob=Math.max(0,(cr.wob||0)-dt*3);if(sp>.5)cr.wob=Math.min(1,cr.wob+dt*8);
-  cr.m.scale.setScalar(cr.sz||1);{const h=cr.held&&holderOf(cr);if(h){const f=h.face||0;cr.m.position.set(h.pos[0]+Math.sin(f)*HOLD_D,h.pos[1]+HOLD_Y,h.pos[2]+Math.cos(f)*HOLD_D)}else cr.m.position.set(cr.pos[0],cr.pos[1]+cr.h/2+Math.abs(Math.sin(time*18))*.03*cr.wob,cr.pos[2])}cr.m.rotation.y=Math.atan2(DIRS[cr.dir|0][0],DIRS[cr.dir|0][1]);cr.m.rotation.z=Math.sin(time*18)*.04*cr.wob;cr.m.rotation.x=Math.cos(time*15)*.03*cr.wob});
+  cr.m.scale.setScalar(cr.sz||1);{const h=cr.held&&holderOf(cr);if(h){const f=h.face||0;cr.m.position.set(h.pos[0]+Math.sin(f)*HOLD_D,h.pos[1]+HOLD_Y,h.pos[2]+Math.cos(f)*HOLD_D)}else cr.m.position.set(cr.pos[0],cr.pos[1]+cr.h/2+Math.abs(Math.sin(time*18))*.03*cr.wob,cr.pos[2])}cr.m.rotation.y=Math.atan2(DIRS[(cr.dir|0)&3][0],DIRS[(cr.dir|0)&3][1]);cr.m.rotation.z=Math.sin(time*18)*.04*cr.wob;cr.m.rotation.x=Math.cos(time*15)*.03*cr.wob});
  /* tiempo */
  if(!finished&&cele<=0){lvT+=dt;const sc=lvT|0;if(sc!==lastSec){lastSec=sc;$('lvtime').textContent=fmt(sc);$('ctrls').classList.toggle('dim',sc>12)}}
  /* meta */
@@ -3456,9 +3456,9 @@ function fixStones(){const st=level.stones;if(!st||!st.length)return;world.updat
  const clear=(s,z)=>{const m=s.m,x=m.position.x,cx=s.side>0?x-3:x+3;for(const dz of[-.32,0,.32])for(const dy of[-.3,.3]){o3.set(cx,m.position.y+dy,z+dz);d3.set(Math.sign(x-cx),0,0);rc.set(o3,d3);rc.far=Math.abs(x-cx)-.03;if(rc.intersectObjects(ms,false).length)return false}return true};
  st.forEach(s=>{const z0=s.m.position.z;if(clear(s,z0))return;for(let k=1;k<=16;k++)for(const sg of[1,-1]){const z=z0+sg*k*.35;if(z<s.lo||z>s.hi)continue;if(clear(s,z)){s.m.position.z=z;if(s.m.userData.blk)s.m.userData.blk.position.z=z;return}}})}
 function zoneOf(z){const rs=level&&level.L&&level.L.rooms;if(!rs||!rs.length)return 0;for(let i=0;i<rs.length;i++)if(z>=rs[i].doorZ)return i;return rs.length}
-var CULL={items:[],n:0,on:true};
+var CULL=CULL||{items:[],n:0,on:true}; /* puede usarse antes de llegar a esta línea (al armar el primer mundo) */
 function cullReset(){CULL.items.forEach(it=>{if(!it.on){it.on=true;it.ms.forEach(x=>{x.layers.mask=x.userData._lm})}})}
-function cullSetup(){CULL.items=[];const rs=level&&level.L&&level.L.rooms;if(!rs||!world)return;const bb=new T.Box3();
+function cullSetup(){if(!CULL)CULL={items:[],n:0,on:true};CULL.items=[];const rs=level&&level.L&&level.L.rooms;if(!rs||!world)return;const bb=new T.Box3();
  world.children.forEach(o=>{let ok=!o.isInstancedMesh&&!o.isPoints,ms=[];o.traverse(x=>{if(x.isPoints||x.isLight||x.isInstancedMesh||(x.layers.mask!==1))ok=false;if(x.isMesh||x.isSprite||x.isLine)ms.push(x)});
   if(!ok||!ms.length)return;bb.setFromObject(o);if(bb.isEmpty()||!isFinite(bb.min.z)||!isFinite(bb.max.z)||bb.max.z-bb.min.z>MAN_RL*1.5)return;
   CULL.items.push({o,ms,z0:bb.min.z-o.position.z,z1:bb.max.z-o.position.z,on:true})})}
@@ -3693,7 +3693,7 @@ function expandRooms(L,i){if(L._rooms)return;try{L.how0=worldHow(L)}catch(e){con
    const grid=[];[-2.4,-4,-5.6,-7.2,-8.8,-10.4].forEach(z=>[-4.6,-3.3,-2].forEach(x=>grid.push([x,Z(z)])));const gs=manShuffle(manRng(i*71+k*13),grid),seqL=[[-5,-.4],[-6.2,.9],[-1.5,-.6],[-2.3,.9]].map(mv);let gi=0,si=0;
    L.slots.slice(n0.slots).forEach(o=>o.x=lz(o.z)>0?-1.6:sx(o.x));L.words.slice(n0.words).forEach(o=>o.x=lz(o.z)>0?-1.6:sx(o.x));
    L.crates.slice(n0.crates).forEach(o=>{if(o.kind!=='letter')return;const q=lz(o.z)>-2?seqL[si++%4]:gs[gi++];o.x=q[0];o.z=q[1]});
-   L.dials.slice(n0.dials).forEach(o=>o.x=o.x>5?-1:o.x-4.4);
+   L.dials.slice(n0.dials).forEach(o=>o.x=o.g===c('pg')?o.x-5.8:o.x>5?-1:o.x-4.4); /* las ruedas de piedra no tapan la entrada del lado izquierdo */
    L.plates.slice(n0.plates).forEach(o=>{o.x=-6.2;if(lz(o.z)<-12)o.z+=1.2});P.badges.forEach(q=>{q[0]=-6.2;if(lz(q[1])<-12)q[1]+=1.2});
    P.at=[3.9,P.at[1]];P.lamps=[P.lamps[0],P.lamps[1],1.05];
    L.walls.push(bx(0,zd+16-7.1,.4,17.2,0,4.4))} /* la pared empieza 1,5 m después de la puerta: los dos entran y cada uno elige su lado */
