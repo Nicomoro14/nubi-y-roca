@@ -151,6 +151,7 @@ kbd{display:inline-grid;place-items:center;min-width:32px;height:32px;padding:0 
    <button class="tab" role="tab" id="tab-play" aria-selected="true" aria-controls="pn-play">Inicio</button>
    <button class="tab" role="tab" id="tab-chars" aria-selected="false" aria-controls="pn-chars">Personajes</button>
    <button class="tab" role="tab" id="tab-lvls" aria-selected="false" aria-controls="pn-lvls">Mundos</button>
+   <button class="tab" role="tab" id="tab-names" aria-selected="false" aria-controls="pn-names">Nombres</button>
    <button class="tab" role="tab" id="tab-ctl" aria-selected="false" aria-controls="pn-ctl">Controles</button>
    <button class="tab" role="tab" id="tab-onl" aria-selected="false" aria-controls="pn-onl">Online</button>
   </div>
@@ -164,6 +165,7 @@ kbd{display:inline-grid;place-items:center;min-width:32px;height:32px;padding:0 
       <button class="mmb" id="bOnline"><i>◎</i>Jugar online</button>
       <button class="mmb" id="bLvls"><i>▦</i>Mundos</button>
       <button class="mmb" id="bChars"><i>☺</i>Personajes</button>
+      <button class="mmb" id="bNames"><i>✎</i>Nombres</button>
       <button class="mmb" id="bCtl"><i>⌨</i>Controles</button>
      </nav>
      <p class="onlpill" id="onlpill" data-st="wait"><i></i><b>Online conectando…</b></p>
@@ -199,6 +201,15 @@ kbd{display:inline-grid;place-items:center;min-width:32px;height:32px;padding:0 
    <div id="chars" class="chrow"></div>
    <h2 class="ph" style="margin-top:22px">Sombreros</h2><p class="pd" id="hatstat"></p>
    <div id="hats" class="hatrow"></div>
+  </div>
+  <div class="panel" id="pn-names" role="tabpanel">
+   <button class="back" data-back>◂ Volver</button>
+   <h2 class="ph">Nombres</h2><p class="pd">El nombre aparece sobre el personaje y se guarda en este dispositivo. Online, tu compañero ve el tuyo. Si lo dejas vacío se usa Jugador 1 o Jugador 2.</p>
+   <div class="nmgrid">
+    <label class="nmf p1c">Jugador 1 (tú)<input id="nmin1" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Jugador 1" enterkeyhint="done"></label>
+    <label class="nmf p2c">Jugador 2 (en local, el que juega a tu lado)<input id="nmin2" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Jugador 2" enterkeyhint="done"></label>
+   </div>
+   <p class="pd" id="nmsaved" aria-live="polite"></p>
   </div>
   <div class="panel" id="pn-lvls" role="tabpanel">
    <button class="back" data-back>◂ Volver</button>
@@ -441,6 +452,8 @@ body.loc #xh1{left:25%}body.loc #xh2{left:75%}
 .nmf{display:block;text-align:left;font-weight:700;margin:0 0 12px}
 .nmf input{display:block;width:100%;box-sizing:border-box;margin-top:4px;font:700 20px Fredoka,Nunito,sans-serif;padding:10px 14px;border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink)}
 .nmf input:focus{outline:3px solid #ffd84d;outline-offset:2px}
+.nmgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;max-width:640px}
+#pn-names .nmf{background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:14px;margin:0}
 #names .nmhint{font-size:14px;opacity:.75;margin:2px 0 14px}
 .nmrow{display:flex;gap:10px;justify-content:center}.nmrow button{font:700 18px Fredoka,Nunito,sans-serif;padding:10px 22px;border:3px solid var(--ink);border-radius:14px;background:#ffd84d;color:var(--ink);cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
 .nmrow button.ghost{background:#fffaf0}
@@ -2715,12 +2728,18 @@ function namesClose(save){if(!NMP.on)return;if(save){NAMES[NMP.who]=cleanName($(
  NMP.el.classList.remove('on');NMP.on=false;showNames();try{updStage()}catch{}
  for(const k in players){const p=players[k];const pos=p.pos;scene.remove(p.mesh);const np=mkPlayer(p.ch,p.sk);Object.assign(p,{mesh:np.mesh,nm:np.nm});p.pos=pos}
  if(playing)drawCtrls();const f=NMP.then;NMP.then=null;if(f)f();else setTimeout(()=>{const b=$('local');b&&b.focus()},60)}
-$('namesok').onclick=()=>namesClose(true);$('namesskip').onclick=()=>namesClose(false);$('editnames').onclick=()=>namesOpen('me');
+$('namesok').onclick=()=>namesClose(true);$('namesskip').onclick=()=>namesClose(false);$('editnames').onclick=()=>{setTab('names');setTimeout(()=>$('nmin1').focus(),30)};
+/* apartado Nombres del menú: se escribe ahí cuando uno quiere, el juego ya no lo pregunta al empezar */
+function namesFill(){$('nmin1').value=NAMES.me;$('nmin2').value=NAMES.p2;$('nmsaved').textContent=''}
+function namesApply(){const a=cleanName($('nmin1').value),b=cleanName($('nmin2').value);$('nmin1').value=a;$('nmin2').value=b;if(a===NAMES.me&&b===NAMES.p2)return;NAMES.me=a;NAMES.p2=b;saveNames();showNames();try{updStage()}catch{}
+ for(const k in players){const p=players[k];const pos=p.pos;scene.remove(p.mesh);const np=mkPlayer(p.ch,p.sk);Object.assign(p,{mesh:np.mesh,nm:np.nm});p.pos=pos}
+ $('nmsaved').textContent='Guardado.'}
+['nmin1','nmin2'].forEach(id=>{const el=$(id);el.addEventListener('change',namesApply);el.addEventListener('blur',namesApply);el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();namesApply();el.blur()}})});
 addEventListener('keydown',e=>{if(!NMP.on||COV.on)return;e.stopImmediatePropagation();
  if(e.key==='Enter'){e.preventDefault();namesClose(true)}else if(e.key==='Escape'){e.preventDefault();namesClose(false)}},true);
 addEventListener('keyup',e=>{if(NMP.on)e.stopImmediatePropagation()},true);
 showNames();
-function coverClose(){if(!COV.on)return;COV.on=false;COV.el.classList.add('off');setTimeout(()=>{COV.el.style.display='none'},750);audioUnlock();setTimeout(()=>namesOpen('me',INVITE?goInvite:null),400)}
+function coverClose(){if(!COV.on)return;COV.on=false;COV.el.classList.add('off');setTimeout(()=>{COV.el.style.display='none'},750);audioUnlock();setTimeout(()=>{if(INVITE)goInvite();else{const b=$('local');b&&b.focus()}},400)}
 COV.el.addEventListener('pointerdown',e=>{e.preventDefault();if(!LOAD.done)return;coverClose();
  /* el toque que cierra la portada no debe 'atravesarla' y apretar un botón del menú que está debajo (pasaba en el celular) */
  const eat=ev=>{ev.stopPropagation();ev.preventDefault()};addEventListener('click',eat,{capture:true,once:true});setTimeout(()=>removeEventListener('click',eat,{capture:true}),700)});
@@ -2940,17 +2959,18 @@ function nm(role){if(S.mode==='online'&&remote&&remote.ch===role&&role!==active)
 function refreshTexts(){if(!level)return;const L=level.L;
  $('abil').textContent='';if(playing)drawCtrls()}
 /* menú */
-const TABS=['play','chars','lvls','ctl','onl'];
+const TABS=['play','chars','lvls','names','ctl','onl'];
 /* las animaciones del personaje elegido también aparecen en Controles del menú */
 function renderCtlAnims(){[['nubi','ctlan1',['1','2','3','4','5','6']],['roca','ctlan2',['7','8','9','0','-','=']]].forEach(([r,id,keys])=>{const el=$(id);if(!el)return;
  const s=SKIN[S.skins[r]],L=ANIMS[animKind(S.skins[r])]||[];el.innerHTML=L.map((a,i)=>'<dt><kbd>'+keys[i]+'</kbd></dt><dd>'+a[1]+' ('+(s?s.name:'')+')</dd>').join('')})}
-function setTab(id){if(id==='ctl')renderCtlAnims();if(id==='chars')renderHats();if(id==='lvls')renderLevels();$('menu').classList.toggle('deep',id!=='play');TABS.forEach(t=>{$('tab-'+t).setAttribute('aria-selected',t===id);$('pn-'+({play:'play',chars:'chars',lvls:'lvls',ctl:'ctl',onl:'onl'})[t]).classList.toggle('on',t===id)})}
+function setTab(id){if(id==='ctl')renderCtlAnims();if(id==='names')namesFill();if(id==='chars')renderHats();if(id==='lvls')renderLevels();$('menu').classList.toggle('deep',id!=='play');TABS.forEach(t=>{$('tab-'+t).setAttribute('aria-selected',t===id);$('pn-'+({play:'play',chars:'chars',lvls:'lvls',names:'names',ctl:'ctl',onl:'onl'})[t]).classList.toggle('on',t===id)})}
 TABS.forEach(t=>$('tab-'+t).onclick=()=>setTab(t));
 /* menú principal: botones grandes, volver y teclado */
 const goHome=()=>{setTab('play');setTimeout(()=>$('local').focus(),30)};
 $('bOnline').onclick=()=>{setTab('onl');setTimeout(()=>{const b=$('create');(b.disabled?$('code'):b).focus()},30)};
 $('bLvls').onclick=()=>{setTab('lvls');setTimeout(()=>{const b=document.querySelector('#lvgrid .lv');b&&b.focus()},30)};
 $('bChars').onclick=()=>{setTab('chars');setTimeout(()=>$('for1').focus(),30)};
+$('bNames').onclick=()=>{setTab('names');setTimeout(()=>$('nmin1').focus(),30)};
 $('bCtl').onclick=()=>{setTab('ctl');setTimeout(()=>document.querySelector('#pn-ctl .back').focus(),30)};
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=goHome);
 addEventListener('keydown',e=>{if(playing||!$('menu').classList.contains('on'))return;const tg=e.target;if(tg&&tg.tagName==='INPUT'&&e.key!=='Escape')return;
@@ -3007,7 +3027,7 @@ function newCode(){const a='abcdefghjkmnpqrstuvwxyz23456789';let c='sala-';const
 $('create').onclick=()=>{const c=newCode();$('code').value=c;joinRoom(c,true)};
 $('join').onclick=()=>{let c=norm($('code').value);if(/^[a-z0-9]{3,12}$/.test(c))c='sala-'+c;joinRoom(c)};
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('join').click()});
-$('local').onclick=()=>namesOpen('p2',()=>{S.lv=S.start;S.code='';startGame('local')});
+$('local').onclick=()=>{S.lv=S.start;S.code='';startGame('local')};
 $('again').onclick=()=>{S.lv=0;finished=false;$('win').classList.remove('on');buildLevel(0);intro()};
 $('tomenu').onclick=()=>pauseOpen();
 
