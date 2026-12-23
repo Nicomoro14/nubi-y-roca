@@ -690,6 +690,15 @@ const MAN_BTN=[
  ['Sumen las cifras de la serie: <b>menos de 12</b>, el botón <b>rojo</b>; <b>de 12 a 17</b>, el <b>verde</b>; <b>18 o más</b>, el <b>azul</b>.',(c,cols)=>cols.indexOf(c.sum<12?'r':c.sum<=17?'v':'a')],
  ['Miren la <b>última cifra</b> de la serie: <b>0 a 3</b>, el botón <b>azul</b>; <b>4 a 6</b>, el <b>rojo</b>; <b>7 a 9</b>, el <b>verde</b>.',(c,cols)=>{const d=c.dig[c.dig.length-1];return cols.indexOf(d<=3?'a':d<=6?'r':'v')}]];
 const MAN_RL=19;
+/* páginas del manual que usa cada puerta (para el cartel de la sala). La portada es la página 1 */
+const MPG={serie:4,tablas:5,n:6,ruedas:7,fin:8};
+function doorPages(P){const u=P.F.units,h=x=>u.includes(x),ws=h('W')||h('R')||h('P'),lt=!!(P.seq&&P.seq.fam==='lt'),out=[],add=(p,a)=>{a=a.filter(Boolean);if(a.length)out.push([p,a.length>1?a.slice(0,-1).join(', ')+' y '+a[a.length-1]:a[0]])};
+ add(MPG.serie,['serie',(h('T')||ws)&&'elegir tabla']);
+ add(MPG.tablas,[(h('T')||ws||lt)&&(lt?(h('T')||ws?'tablas (también para el acertijo)':'tablas (para el acertijo)'):'tablas')]);
+ add(MPG.n,[(h('N')||ws)&&'número N',ws&&'mensaje',lt&&!ws&&'cómo leer los pares']);
+ add(MPG.ruedas,[(h('N')||h('R')||h('E'))&&'ruedas',(h('T')||h('P'))&&'placas']);
+ add(MPG.fin,[h('E')&&'ojo',h('S')&&'acertijo','botón']);
+ return out}
 /* qué cosas del manual pide cada puerta: en el mundo 1, una sola cosa distinta en cada puerta;
    después dos, luego tres… hasta que las últimas puertas piden casi todo (avance progresivo) */
 const DU={T:'la tabla y su placa',N:'el número N',S:'el acertijo de piedra',E:'la mirada',W:'la palabra con cajas',R:'las ruedas de colores',P:'las placas con trampa'};
@@ -3795,6 +3804,11 @@ function buildRooms(L){if(!L.rooms)return;const V=L.manV;level.manV=V;level.room
     x.strokeStyle='rgba(40,28,16,.5)';x.lineWidth=2;for(let q=0;q<3;q++){let cx=30+rs()*(w-60),cy=20+rs()*(h-40);x.beginPath();x.moveTo(cx,cy);for(let s=0;s<5;s++){cx+=rs()*24-12;cy+=6+rs()*10;x.lineTo(cx,cy)}x.stroke()}
     x.fillStyle='#5a6e2b';for(let q=0;q<18;q++){x.beginPath();x.arc(14+rs()*40,h-14-rs()*24,3+rs()*7,0,7);x.fill()}},768,360);tx.draw();
    signPlane(tx,P.split?-4.4:4.4,2.45,P.Z0+2.5,4.4,2.06,Math.PI)}
+  /* cartel de la sala: qué páginas del manual usar en esta puerta */
+  {const pgs=doorPages(P),st=sTex((x,w,h)=>{x.fillStyle='#4a3018';x.beginPath();x.roundRect?x.roundRect(4,4,w-8,h-8,22):x.rect(4,4,w-8,h-8);x.fill();x.fillStyle='#ecd9ae';x.beginPath();x.roundRect?x.roundRect(18,18,w-36,h-36,14):x.rect(18,18,w-36,h-36);x.fill();
+    x.textBaseline='middle';x.textAlign='center';x.fillStyle='#5a1a0c';x.font='700 46px Fredoka, sans-serif';x.fillText('Manual para la puerta '+manNum(k),w/2,58);
+    const lh=Math.min(66,(h-120)/pgs.length),y0=94+((h-120)-lh*pgs.length)/2+lh/2;pgs.forEach(([p,t],j)=>{const y=y0+j*lh;x.textAlign='left';x.fillStyle='#5a1a0c';x.font='700 42px Fredoka, sans-serif';x.fillText('Pág. '+p,46,y);x.fillStyle='#2e1d0c';x.font='600 38px Fredoka, sans-serif';x.fillText(t,196,y,w-232)})},720,440);st.draw();
+   if(P.split)signPlane(st,-3.95,3.05,P.doorZ+.42,3.9,2.38,0);else signPlane(st,4.75,1.62,P.doorZ+.42,3.9,2.38,0)}
   if(P.split){const st=sTex((x,w,h)=>{x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.font='700 58px Fredoka, sans-serif';x.lineWidth=11;x.strokeStyle='rgba(21,18,28,.9)';
     [['◀ Piezas',w*.25,'#ffd36b'],['Mural ▶',w*.75,'#8fd8ff']].forEach(([t,xx,col])=>{x.strokeText(t,xx,h*.36);x.fillStyle=col;x.fillText(t,xx,h*.36)});
     x.font='600 34px Fredoka, sans-serif';x.lineWidth=8;[['cajas, placas y ruedas',w*.25],['serie, luces y piedras',w*.75]].forEach(([t,xx])=>{x.strokeText(t,xx,h*.76);x.fillStyle='#fffaf0';x.fillText(t,xx,h*.76)})},640,180);st.draw();
