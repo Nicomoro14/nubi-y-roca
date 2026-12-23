@@ -692,12 +692,19 @@ const MAN_BTN=[
 const MAN_RL=19;
 /* páginas del manual que usa cada puerta (para el cartel de la sala). La portada es la página 1 */
 const MPG={serie:4,tablas:5,n:6,ruedas:7,fin:8};
-function doorPages(P){const u=P.F.units,h=x=>u.includes(x),ws=h('W')||h('R')||h('P'),lt=!!(P.seq&&P.seq.fam==='lt'),out=[],add=(p,a)=>{a=a.filter(Boolean);if(a.length)out.push([p,a.length>1?a.slice(0,-1).join(', ')+' y '+a[a.length-1]:a[0]])};
- add(MPG.serie,['serie',(h('T')||ws)&&'elegir tabla']);
- add(MPG.tablas,[(h('T')||ws||lt)&&(lt?(h('T')||ws?'tablas (también para el acertijo)':'tablas (para el acertijo)'):'tablas')]);
- add(MPG.n,[(h('N')||ws)&&'número N',ws&&'mensaje',lt&&!ws&&'cómo leer los pares']);
- add(MPG.ruedas,[(h('N')||h('R')||h('E'))&&'ruedas',(h('T')||h('P'))&&'placas']);
- add(MPG.fin,[h('E')&&'ojo',h('S')&&'acertijo','botón']);
+function doorPages(P){const u=P.F.units,h=x=>u.includes(x),ws=h('W')||h('R')||h('P'),lt=!!(P.seq&&P.seq.fam==='lt'),M_=MPG,out=[],add=(t,...p)=>out.push([t,p.length>1?'págs. '+p.slice(0,-1).join(', ')+' y '+p[p.length-1]:'pág. '+p[0]]);
+ /* en el orden en que conviene hacerlos (el mismo de la receta del manual) */
+ add('Completar la serie',M_.serie);
+ if(h('T')||ws)add('Elegir la tabla',M_.serie);
+ if(h('N')||ws)add('Calcular el número N',M_.n);
+ if(ws)add('Descifrar el mensaje',M_.tablas,M_.n);
+ if(h('W'))add('Armar la palabra con cajas',M_.n);
+ if(h('N')||h('R'))add('Poner las ruedas',M_.ruedas);
+ if(h('T'))add('Pisar la placa correcta',M_.tablas,M_.ruedas);
+ if(h('P'))add('Pisar la placa correcta',M_.ruedas);
+ if(h('E'))add('Mirar el ojo y poner la rueda blanca',M_.ruedas,M_.fin);
+ if(h('S'))lt?add('Resolver el acertijo de piedra',M_.tablas,M_.n,M_.fin):add('Resolver el acertijo de piedra',M_.fin);
+ add('Pisar el botón de color',M_.fin);
  return out}
 /* qué cosas del manual pide cada puerta: en el mundo 1, una sola cosa distinta en cada puerta;
    después dos, luego tres… hasta que las últimas puertas piden casi todo (avance progresivo) */
@@ -3806,8 +3813,8 @@ function buildRooms(L){if(!L.rooms)return;const V=L.manV;level.manV=V;level.room
    signPlane(tx,P.split?-4.4:4.4,2.45,P.Z0+2.5,4.4,2.06,Math.PI)}
   /* cartel de la sala: qué páginas del manual usar en esta puerta */
   {const pgs=doorPages(P),st=sTex((x,w,h)=>{x.fillStyle='#4a3018';x.beginPath();x.roundRect?x.roundRect(4,4,w-8,h-8,22):x.rect(4,4,w-8,h-8);x.fill();x.fillStyle='#ecd9ae';x.beginPath();x.roundRect?x.roundRect(18,18,w-36,h-36,14):x.rect(18,18,w-36,h-36);x.fill();
-    x.textBaseline='middle';x.textAlign='center';x.fillStyle='#5a1a0c';x.font='700 46px Fredoka, sans-serif';x.fillText('Manual para la puerta '+manNum(k),w/2,58);
-    const lh=Math.min(66,(h-120)/pgs.length),y0=94+((h-120)-lh*pgs.length)/2+lh/2;pgs.forEach(([p,t],j)=>{const y=y0+j*lh;x.textAlign='left';x.fillStyle='#5a1a0c';x.font='700 42px Fredoka, sans-serif';x.fillText('Pág. '+p,46,y);x.fillStyle='#2e1d0c';x.font='600 38px Fredoka, sans-serif';x.fillText(t,196,y,w-232)})},720,440);st.draw();
+    x.textBaseline='middle';x.textAlign='center';x.fillStyle='#5a1a0c';x.font='700 46px Fredoka, sans-serif';x.fillText('Puerta '+manNum(k)+': pasos del manual',w/2,58);
+    const lh=Math.min(62,(h-122)/pgs.length),fs=Math.min(34,lh*.84),y0=92+((h-122)-lh*pgs.length)/2+lh/2;pgs.forEach(([t,p],j)=>{const y=y0+j*lh;x.textAlign='left';x.fillStyle='#5a1a0c';x.font='700 '+fs+'px Fredoka, sans-serif';x.fillText((j+1)+'.',40,y);x.textAlign='right';const pw=x.measureText(p).width;x.fillText(p,w-40,y);x.textAlign='left';x.fillStyle='#2e1d0c';x.font='600 '+fs+'px Fredoka, sans-serif';x.fillText(t,92,y,w-92-40-pw-16)})},720,440);st.draw();
    if(P.split)signPlane(st,-3.95,3.05,P.doorZ+.42,3.9,2.38,0);else signPlane(st,4.75,1.62,P.doorZ+.42,3.9,2.38,0)}
   if(P.split){const st=sTex((x,w,h)=>{x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.font='700 58px Fredoka, sans-serif';x.lineWidth=11;x.strokeStyle='rgba(21,18,28,.9)';
     [['◀ Piezas',w*.25,'#ffd36b'],['Mural ▶',w*.75,'#8fd8ff']].forEach(([t,xx,col])=>{x.strokeText(t,xx,h*.36);x.fillStyle=col;x.fillText(t,xx,h*.36)});
