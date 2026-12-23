@@ -2150,7 +2150,7 @@ function decorLevel(L){level.flames=[];level.banners=[];level.bflies=[];buildRoo
    const w1=new T.Mesh(bflyG,m),w2=new T.Mesh(bflyG,m);w2.scale.x=-1;g.add(w1,w2);g.scale.setScalar(1.2);world.add(g);
    level.bflies.push({g,w1,w2,cx:rnd(b.min[0]+1,b.max[0]-1),cz:rnd(b.min[2]+1,b.max[2]-1),y:b.max[1]+rnd(.7,1.8),ph:rnd(0,6),r:rnd(.8,1.8)})}}
  L.walls.forEach(b=>{const w=b.max[0]-b.min[0],h=b.max[1]-b.min[1],d=b.max[2]-b.min[2];
-  if(h>=3&&w>=3&&d<1.2&&(roomT.src==='torch'||roomT.src==='candle')){[b.min[0]+.45,b.max[0]-.45].forEach(x=>addTorch(x,b.max[1]-1.7,b.max[2]+.12))}});
+  if(h>=3&&w>=3&&d<1.2&&(roomT.src==='torch'||roomT.src==='candle')){[b.min[0]+.45,b.max[0]-.45].forEach(x=>{/* que ninguna antorcha tape un mural */if((L.rooms||[]).some(P=>Math.abs(P.doorZ-b.max[2])<1.5&&Math.abs(x-P.at[0])<2.9))return;addTorch(x,b.max[1]-1.7,b.max[2]+.12)})}});
  world.children.forEach(o=>{if(o.material===bannerM){const g=o.geometry,p=g.attributes.position;o.userData.base=Float32Array.from(p.array);level.banners.push(o)}});
  const g=L.goal,gx=(g.min[0]+g.max[0])/2,gz=(g.min[2]+g.max[2])/2,gw=(g.max[0]-g.min[0])/2;
  [-1,1].forEach(s=>{const x=gx+s*(gw+.5);const post=outline(new T.Mesh(new T.CylinderGeometry(.09,.11,2.2,8),rimM),.03);post.position.set(x,g.min[1]+1.1,gz);world.add(post);
@@ -2521,7 +2521,9 @@ function stepPlayer(p,dt,ctrl){
  const k=Math.min(1,dt*(p.onGround?14:6)),spd=p.c.speed*(p.push>0?.7:1)*(p.pound?0:1);
  p.vel[0]+=(wx*spd-p.vel[0])*k;p.vel[2]+=(wz*spd-p.vel[2])*k;
  const held=ctrl&&inp.held;
- if(ctrl&&ed.j&&!p.pound){if(p.onGround){p.vel[1]=p.c.jump;p.jumps=1;p.onGround=false;sfx('jump');voice(p,'jump')}else if(p.c.jump2&&p.jumps<2){p.vel[1]=p.c.jump2;p.jumps=2;sfx('jump2');emit(p.pos[0],p.pos[1]+.2,p.pos[2],'#ffffff',10,1.6,.4,.5,1)}}
+ /* el salto se guarda un instante (si se pulsa justo antes de caer) y se perdona un instante al salirse de un borde */
+ p.jb=ctrl&&ed.j?.15:Math.max(0,(p.jb||0)-dt);
+ if(ctrl&&p.jb>0&&!p.pound){if(p.onGround||(p.air<.12&&p.jumps===0&&p.vel[1]<=0)){p.jb=0;p.vel[1]=p.c.jump;p.jumps=1;p.onGround=false;sfx('jump');voice(p,'jump')}else if(ed.j&&p.c.jump2&&p.jumps<2){p.jb=0;p.vel[1]=p.c.jump2;p.jumps=2;sfx('jump2');emit(p.pos[0],p.pos[1]+.2,p.pos[2],'#ffffff',10,1.6,.4,.5,1)}}
  if(ctrl&&ed.p)usePower(p);
  for(const w of level.winds){if(!w.act)continue;const dx=p.pos[0]-w.x,dz=p.pos[2]-w.z;
   if(dx*dx+dz*dz<w.r*w.r&&p.pos[1]>w.y0-.5&&p.pos[1]<w.y1){p.vel[1]=Math.min(p.vel[1]+(held?40:30)*dt,6.5);p.jumps=Math.min(p.jumps,1)}}
@@ -2529,7 +2531,9 @@ function stepPlayer(p,dt,ctrl){
  p.vel[1]=Math.max(p.vel[1],-30);
  const sol=solidsFor(p),dx=p.vel[0]*dt,dz=p.vel[2]*dt;
  pushCrates(p,0,dx);moveAxis(p,p.c,0,dx,sol);pushCrates(p,2,dz);moveAxis(p,p.c,2,dz,sol);
- const wasG=p.onGround;p.onGround=false;moveAxis(p,p.c,1,p.vel[1]*dt,sol);
+ const wasG=p.onGround;p.onGround=false;
+ /* en pantallas de muchos Hz la caída de un cuadro es tan chica que no se notaba el piso: se busca siempre un poquito más abajo */
+ moveAxis(p,p.c,1,wasG&&p.vel[1]<=0?Math.min(p.vel[1]*dt,-.004):p.vel[1]*dt,sol);
  p.push=Math.max(0,p.push-dt);
  if(p.onGround){if(!wasG&&p.air>.7)voice(p,'land');if(!wasG&&p.air>.25){p.sq=1;emit(p.pos[0],p.pos[1]+.05,p.pos[2],'#d8d2c4',p.c.heavy?10:5,1.6,.8,.45,3,.3);if(p.c.heavy&&!p.pound)sfx('land')}
   if(p.pound){p.pound=false;p.sq=1.4;powCount.gp++;doPound(p.pos,true)}p.air=0}else p.air+=dt;
@@ -3562,6 +3566,7 @@ const IMG={
   sT(180,292,'ENTRADA (ustedes llegan por aquí)',15)+sA(180,282,180,250),
   'Plano de una sala vista desde arriba. La puerta está al fondo; el acertijo, en la pared por donde entran.'),
  /* mural con serie y luces */
+ abc:()=>svgI(360,104,[...MAN_AB].map((ch,j)=>{const x=5+(j%13)*27,y=j<13?4:54;return sR(x,y,26,46,'#f3e6c8',4,1.5)+sT(x+13,y+21,ch,19)+sT(x+13,y+40,String(j+1),14,'#8a3a1a')}).join(''),'El abecedario del juego: 26 letras, sin Ñ.'),
  mural:(ser)=>svgI(360,170,sR(20,16,320,84,'#efe2c2',8,3)+sT(180,58,ser,40,'#1e2a4a')+sT(60,126,'luces:',18)+
   sC(150,124,12,'#e04a3a')+sC(210,124,12,'#1d1a22')+sC(270,124,12,'#3fb34f')+sT(150,154,'roja ✓',15)+sT(210,154,'azul ✗',15)+sT(270,154,'verde ✓',15),
   'El mural muestra la serie (con dos ?). Junto a la puerta hay tres luces: brillante = encendida; negra = apagada.'),
@@ -3627,8 +3632,8 @@ function manPages(V){const pg=[],X=manExample(V),cell='fila '+(Math.floor(V.cell
  pg.push(['Tablas A y B','<p>Cómo leer una casilla:</p>'+IMG.grid(V.colFirst),['A','B']]);pg.push(['Tablas C y D','',['C','D']]);
  pg.push(['Paso 3 · El número N','<p>N es un número entre 0 y 25. Se calcula así, en este orden:</p><ol><li>'+MAN_BASE[V.base][0]+'</li>'+V.mods.map(k=>'<li>'+MAN_MOD[k][0]+'</li>').join('')+'<li>Si da 26 o más, réstale 26 hasta que quede entre 0 y 25. Si da negativo, súmale 26.</li></ol>'+
   exBox(X.nl.join('<br>')+'<br>→ <b>N = '+X.N+'</b>')]);
- pg.push(['Paso 4 · Descifrar el mensaje','<p>Algunos murales traen un <b>mensaje</b>: pares de números. Cada par es una letra.</p><ol><li>Cada par es <b>'+(V.colFirst?'columna y fila':'fila y columna')+'</b> de la tabla del Paso 2.</li><li>A la letra de esa casilla, <b>'+(V.back?'retrocedan':'avancen')+' N lugares</b> en el abecedario (sin Ñ). '+(V.back?'Antes de la A viene la Z.':'Después de la Z viene la A.')+'</li><li>Junten las letras: es la <b>palabra</b>.</li></ol>'+
-  exBox('Con la Tabla '+X.tb+' y N = '+X.N+': el par <b>'+X.pair+'</b> es '+(V.colFirst?'columna '+X.col+', fila '+X.row:'fila '+X.row+', columna '+X.col)+' → <b>'+X.cc+'</b> → '+(V.back?'retrocediendo ':'avanzando ')+X.N+' → <b>S</b>.')+
+ pg.push(['Paso 4 · Descifrar el mensaje','<p>Algunos murales traen un <b>mensaje</b>: pares de números. Cada par es una letra.</p><ol><li>Cada par es <b>'+(V.colFirst?'columna y fila':'fila y columna')+'</b> de la tabla del Paso 2.</li><li>A la letra de esa casilla, <b>'+(V.back?'retrocedan':'avancen')+' N lugares</b> en el abecedario (sin Ñ). '+(V.back?'Antes de la A viene la Z.':'Después de la Z viene la A.')+' <b>La letra donde empiezan no se cuenta</b>: la siguiente es la 1.</li><li>Junten las letras: es la <b>palabra</b>.</li></ol><p><b>Más fácil con números:</b> busquen el número de la letra, '+(V.back?'<b>réstenle N</b> y, si da menos de 1, sumen 26':'<b>súmenle N</b> y, si pasa de 26, resten 26')+'. El resultado es el número de la letra correcta.</p>'+IMG.abc()+
+  exBox('Con la Tabla '+X.tb+' y N = '+X.N+': el par <b>'+X.pair+'</b> es '+(V.colFirst?'columna '+X.col+', fila '+X.row:'fila '+X.row+', columna '+X.col)+' → <b>'+X.cc+'</b> → '+(V.back?'retrocediendo ':'avanzando ')+X.N+' → <b>S</b>. Con números: '+X.cc+' es '+(MAN_AB.indexOf(X.cc)+1)+'; '+(()=>{const a=MAN_AB.indexOf(X.cc)+1,b=V.back?a-X.N:a+X.N;return a+(V.back?' − ':' + ')+X.N+' = '+b+(b>26?'; '+b+' − 26 = '+(b-26):b<1?'; '+b+' + 26 = '+(b+26):'')})()+', que es la <b>S</b>.')+
   '<p>Si la puerta pide <b>armar la palabra</b>, pongan las cajas en las casillas numeradas:</p>'+IMG.crates()]);
  pg.push(['Paso 5 · Las ruedas','<p>Párense junto a una rueda y pulsen '+GRAB_TXT()+': sube un número (después del 9 viene el 0).</p>'+IMG.dials()+'<ul><li><b>Café y celeste</b>: el número N (café = decenas, celeste = unidades).</li>'+V.dials.map((k,j)=>'<li><b>'+V.dcol[j][0][0].toUpperCase()+V.dcol[j][0].slice(1)+'</b>: '+MAN_DIAL[k][0]+'.</li>').join('')+'<li><b>Blanca</b>: sale del ojo (Paso 7).</li></ul><p>Si una rueda da más de 9, usen la última cifra; si da negativo, súmenle 10.</p>'+
   (V.twist.k==='swapD'?'<p class="mwarn">Regla especial: si la palabra tiene una <b>letra repetida</b>, intercambien los números de las dos ruedas de colores.</p>':'')+
@@ -4022,7 +4027,8 @@ addEventListener('keydown',e=>{if(!playing)return;
  if(PH.on){if(e.code==='Escape')photoExit();return}
  if(PZ.on){if(e.code==='ArrowDown'||e.code==='ArrowUp'){e.preventDefault();const bs=[...$('pause').querySelectorAll('button')].filter(b=>b.offsetParent);const i=bs.indexOf(document.activeElement);bs[(i+(e.code==='ArrowDown'?1:-1)+bs.length)%bs.length].focus()}return}
  if(GAMEKEYS.includes(e.code))e.preventDefault();
- if(!keys[e.code]){const roles=S.mode==='local'?['nubi','roca']:[active];
+ if(e.code==='Space'&&document.activeElement&&document.activeElement.tagName==='BUTTON')document.activeElement.blur();
+ if(!keys[e.code]||!e.repeat){const roles=S.mode==='local'?['nubi','roca']:[active];
   roles.forEach(r=>{const m=mapFor(r);if(m.jump.includes(e.code))edges[r].j=true;if(m.pow.includes(e.code))edges[r].p=true;if(m.re.includes(e.code)&&players[r])respawn(players[r]);const ei=m.emo?m.emo.indexOf(e.code):-1;if(ei>=0&&players[r])emote(players[r],ei%4);if(m.ping&&m.ping.includes(e.code)&&players[r])doPing(players[r]);
    const ai=m.anim?m.anim.indexOf(e.code):-1;if(ai>=0&&players[r]){const p_=players[r],L=animList(p_),k=L[ai%6];if(k)startAnim(p_,k)}})}
  keys[e.code]=true});
