@@ -2216,7 +2216,7 @@ function buildLevel(i){lvlStart=performance.now();setTimeout(texQueue,0);
  const inSlab=b=>b.max[0]<=RB.x0+1e-3||b.min[0]>=RB.x1-1e-3||b.max[2]<=RB.z0+1e-3||b.min[2]>=RB.z1-1e-3;
  L.walls.forEach(b=>{level.solids.push(b);if(inSlab(b))return;world.add(outline(boxMesh(b,[brickM,brickM,capM,brickM,brickM,brickM],2),.06));
   const w=b.max[0]-b.min[0],h=b.max[1]-b.min[1],d=b.max[2]-b.min[2];
-  if(h>=3&&w>=3&&d<1.2){const ban=new T.Mesh(new T.PlaneGeometry(1.1,1.9,1,6),bannerM);ban.position.set((b.min[0]+b.max[0])/2,b.max[1]-1.15,b.max[2]+.1);world.add(ban)}});
+  });
  /* límites invisibles: muros altos en el borde del suelo y sobre muros y puertas, para que nadie rodee ni salte los puzzles */
  {let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;L.ground.forEach(b=>{x0=Math.min(x0,b.min[0]);x1=Math.max(x1,b.max[0]);z0=Math.min(z0,b.min[2]);z1=Math.max(z1,b.max[2])});
   const Y0=-80,Y1=90;level.inv=[{min:[x0-2,Y0,z0-2],max:[x0,Y1,z1+2]},{min:[x1,Y0,z0-2],max:[x1+2,Y1,z1+2]},{min:[x0-2,Y0,z1],max:[x1+2,Y1,z1+2]},{min:[x0-2,Y0,z0-2],max:[x1+2,Y1,z0]}];
@@ -2305,10 +2305,21 @@ function buildLevel(i){lvlStart=performance.now();setTimeout(texQueue,0);
   const st=signTex((x,w,h)=>{x.strokeStyle='#15121c';x.lineWidth=8;x.save();x.translate(w/2,h/2);for(let i=0;i<8;i++){x.rotate(Math.PI/4);x.strokeRect(-8,-50,16,16)}x.beginPath();x.arc(0,0,34,0,7);x.stroke();x.restore()},128,128);st.draw();
   const lb=new T.Mesh(new T.PlaneGeometry(1.1,1.1),own(new T.MeshBasicMaterial({map:st.tx,transparent:true})));lb.rotation.x=-Math.PI/2;lb.position.set(d.x,y+.145,d.z);world.add(lb);
   level.sockets.push({...d,y,mt,full:false})});
- L.dials.forEach(d=>{const y=d.y||0,col=d.col||LINK[d.on]||'#ffffff';const b=bx(d.x,d.z,.8,.8,y,1.0);level.solids.push(b);world.add(outline(boxMesh(b,[M('#efe8ff'),M('#efe8ff'),M(col),M('#efe8ff'),M('#efe8ff'),M('#efe8ff')]),.04));
+ L.dials.forEach(d=>{const y=d.y||0,col=d.col||LINK[d.on]||'#ffffff';const b=bx(d.x,d.z,.8,.8,y,1.0);level.solids.push(b);
+  /* una rueda de verdad: pie de madera, aro del color, rayos y eje; gira al cambiar de número */
+  const wg=new T.Group();wg.position.set(d.x,y,d.z);wg.rotation.y=Math.abs(d.x)>1.2?(d.x>0?-Math.PI/2:Math.PI/2):0;
+  const wood=M('#6b4a2e'),light=M('#efe8ff'),dark=M('#3a2a1c');
+  const base=outline(new T.Mesh(new T.BoxGeometry(.7,.12,.5),dark),.03);base.position.y=.06;wg.add(base);
+  const post=outline(new T.Mesh(new T.BoxGeometry(.16,.5,.16),wood),.03);post.position.y=.35;wg.add(post);
+  const wh=new T.Group();wh.position.set(0,.6,.12);wh.rotation.x=-.35;wg.add(wh);
+  const rim=outline(new T.Mesh(new T.TorusGeometry(.34,.055,8,22),M(col)),.025);wh.add(rim);
+  for(let s=0;s<6;s++){const sp=new T.Mesh(new T.BoxGeometry(.04,.62,.04),light);sp.rotation.z=s*Math.PI/6;wh.add(sp)}
+  for(let s=0;s<8;s++){const kn=new T.Mesh(new T.SphereGeometry(.045,6,5),wood);const a=s*Math.PI/4;kn.position.set(Math.cos(a)*.42,Math.sin(a)*.42,0);wh.add(kn)}
+  const hub=outline(new T.Mesh(new T.CylinderGeometry(.08,.08,.1,12),M(col)),.02);hub.rotation.x=Math.PI/2;wh.add(hub);
+  world.add(wg);d._wh=wh;
   const st=signTex((x,w,h,v,ok)=>{
    if(d.faces)glyph(x,d.faces[v]||'?',w/2,h/2,44);else{x.font='700 88px Fredoka, sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=14;x.strokeStyle='rgba(21,18,28,.95)';x.strokeText(String(v),w/2,h/2+5);x.fillStyle=ok?'#b8f5c8':'#fffaf0';x.fillText(String(v),w/2,h/2+5);x.lineWidth=5;x.strokeStyle=col;x.globalAlpha=.9;x.beginPath();x.moveTo(w/2-30,h/2+50);x.lineTo(w/2+30,h/2+50);x.stroke();x.globalAlpha=1}},160,160);
-  const sp=signSprite(st,d.x,y+1.55,d.z,.62,.62);level.dials.push({...d,y,col,st,sp,v:d.start||0,max:d.faces?d.faces.length:d.max,shown:'',spin:0})});
+  const sp=signSprite(st,d.x,y+1.55,d.z,.62,.62);level.dials.push({...d,y,col,st,sp,wh:d._wh,v:d.start||0,max:d.faces?d.faces.length:d.max,shown:'',spin:0})});
  L.notes.filter(d=>d.rows).forEach(d=>{const n=Math.max(...d.rows.map(r=>r.length)),W=Math.max(256,n*96+48),H=d.rows.length*100+40;
   const st=signTex((x,w,h)=>{pillBox(x,w,h,d.bg||'#fff3c8');d.rows.forEach((row,j)=>row.forEach((it,k)=>glyph(x,it,w/2+(k-(row.length-1)/2)*96,40+j*100+30,38)))},W,H);st.draw();
   const sc=d.s||Math.min(5.5,W/150);signSprite(st,d.x,(d.y||0)+(d.h||2.6),d.z,sc,sc*H/W)});
@@ -2341,7 +2352,7 @@ function buildLevel(i){lvlStart=performance.now();setTimeout(texQueue,0);
    fl.forEach(([x,y,z],j)=>{o.position.set(x,y,z);o.rotation.set(0,0,0);o.scale.setScalar(1);o.updateMatrix();fm.setMatrixAt(j,o.matrix);if(fm.setColorAt)fm.setColorAt(j,C(cols[j%4]))});world.add(fm)}}
  applyTheme(i);applyRoom(i);decorLevel(L);try{buildGates(L)}catch(e){console.warn(e);level.gates=[]}try{buildRooms(L)}catch(e){console.warn(e)}try{decorExtra(L)}catch(e){console.warn(e)}try{buildCables(L)}catch(e){console.warn(e);level.cables=[]}try{spawnItems(i)}catch(e){console.warn(e);level.items=[]}
  for(const k in players){players[k].cpi=-1;players[k].safe=null;ppos(players[k],L.spawn[k])}
- $('lvname').textContent=L.name;refreshTexts();try{updBossHud()}catch{}$('lvnum').textContent='Mundo '+(i+1)+' de '+LEVELS.length;
+ $('lvname').textContent=L.name;refreshTexts();try{updBossHud()}catch{}$('lvnum').textContent='Mundo '+(i+1)+' de '+LEVELS.length;level.hudDoor='';
  goalT=0;cele=0;camYaw=yaw=0;pitchG=0;for(const k in lyaw)lyaw[k].t=lyaw[k].c=lyaw[k].p=0;
  try{fixStones()}catch(e){console.warn('stones',e)}
  try{level.merged=mergeStatic()}catch(e){console.warn('merge',e)}
@@ -2548,7 +2559,7 @@ function updateWorld(dt){
   so.mt.emissiveIntensity=f?.8:.05;sockOn[so.on]=(sockOn[so.on]!=null?sockOn[so.on]:true)&&f});
  for(const c in sockOn)if(sockOn[c])on[c]=1;
  {const dg={};level.dv={};level.dials.forEach(d=>{(dg[d.g]=dg[d.g]||[]).push(d)});for(const g in dg){level.dv[g]=dg[g][0].v;const ok=dg[g][0].want!==undefined&&dg[g].every(d=>d.v===d.want);if(ok)on[dg[g][0].on||g]=1;
-  dg[g].forEach(d=>{const ok2=ok&&!d.faces&&!d.quiet,k=d.v+'|'+ok2;if(d.shown!==k){if(ok2&&d.shown&&!d.shown.endsWith('true'))emit(d.x,d.y+1.6,d.z,'#b8f5c8',10,2,2,.6);d.shown=k;d.st.draw(d.v,ok2)}d.spin=Math.max(0,d.spin-dt*5);const sc=.62*(1+d.spin*.18);d.sp.scale.set(sc,sc,1)})}}
+  dg[g].forEach(d=>{const ok2=ok&&!d.faces&&!d.quiet,k=d.v+'|'+ok2;if(d.shown!==k){if(ok2&&d.shown&&!d.shown.endsWith('true'))emit(d.x,d.y+1.6,d.z,'#b8f5c8',10,2,2,.6);d.shown=k;d.st.draw(d.v,ok2)}d.spin=Math.max(0,d.spin-dt*5);const sc=.62*(1+d.spin*.18);d.sp.scale.set(sc,sc,1);if(d.wh){const ta=-d.v*Math.PI*2/(d.max||10);let df=ta-d.wh.rotation.z;df=((df+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;d.wh.rotation.z+=df*Math.min(1,dt*10)}})}}
  level.sums.forEach(sm=>{const cur=level.plates.filter(p=>p.g===sm.g&&p.pressed).reduce((a,p)=>a+(p.val||0),0);const ok=cur===sm.target;if(ok)on[sm.on]=1;
   if(cur!==sm.cur){if(ok)sfx('door');sm.cur=cur;sm.st.draw(cur,ok)}});
  level.crates.forEach(c=>{if(c.dg&&level.dv[c.dg]!==undefined)c.dir=level.dv[c.dg]%4});
@@ -2791,6 +2802,7 @@ function loopB(t){
   cr.wob=Math.max(0,(cr.wob||0)-dt*3);if(sp>.5)cr.wob=Math.min(1,cr.wob+dt*8);
   cr.m.scale.setScalar(cr.sz||1);{const h=cr.held&&holderOf(cr);if(h){const f=h.face||0;cr.m.position.set(h.pos[0]+Math.sin(f)*HOLD_D,h.pos[1]+HOLD_Y,h.pos[2]+Math.cos(f)*HOLD_D)}else cr.m.position.set(cr.pos[0],cr.pos[1]+cr.h/2+Math.abs(Math.sin(time*18))*.03*cr.wob,cr.pos[2])}cr.m.rotation.y=Math.atan2(DIRS[(cr.dir|0)&3][0],DIRS[(cr.dir|0)&3][1]);cr.m.rotation.z=Math.sin(time*18)*.04*cr.wob;cr.m.rotation.x=Math.cos(time*15)*.03*cr.wob});
  /* tiempo */
+ {const rh=(level&&level.L&&level.L.rooms)?roomHere():null,pk=level&&level.L&&level.L.pk&&!rh?(()=>{const p=players[active]||Object.values(players)[0];return p&&p.pos[2]<level.L.pk.zB&&p.pos[2]>level.L.pk.zA-1})():false,hd=rh?'Puerta '+manNum(rh.k):pk?'Puerta VI':'';if(level&&level.hudDoor!==hd){level.hudDoor=hd;$('lvnum').textContent='Mundo '+(level.i+1)+' de '+LEVELS.length+(hd?' · '+hd:'')}}
  if(!finished&&cele<=0){lvT+=dt;const sc=lvT|0;if(sc!==lastSec){lastSec=sc;$('lvtime').textContent=fmt(sc);$('ctrls').classList.toggle('dim',sc>12)}}
  /* meta */
  const g=level.goal,inG=b=>b.box.min[0]<g.max[0]&&b.box.max[0]>g.min[0]&&b.box.min[2]<g.max[2]&&b.box.max[2]>g.min[2]&&b.box.min[1]>=g.min[1]-.2&&b.box.min[1]<g.max[1];
@@ -3615,9 +3627,16 @@ function manPages(V){const pg=[],X=manExample(V),cell='fila '+(Math.floor(V.cell
  pg.push(['Salas partidas','<p>En algunas salas hay una <b>pared al medio</b>. A la <b>izquierda</b> están las piezas (cajas, placas, ruedas, botones). A la <b>derecha</b>, el mural, las luces y las piedras.</p><p>Conviene que cada uno vaya por un lado y se cuenten lo que ven.</p>']);
  pg.push(['La puerta VI · Parkour','<p>No tiene mural ni usa el manual: es un abismo con pilares y una plataforma que se mueve.</p><ul><li>Se abre cuando <b>los dos</b> llegan al otro lado.</li><li>Si alguien se cae, vuelve al último lugar firme.</li><li>A la plataforma conviene saltar cuando está quieta en una punta.</li></ul>']);
  pg.push(['Cómo se abre una puerta','<p>Por dentro, cada puerta está conectada así (solo entra lo que esa puerta pide):</p><pre>TRAMPA ─────[ NO ]──┐\nPALABRA ────────────┤\nRUEDAS ─────────────┤\nPLACA CORRECTA ─────┼──[ Y ]──┐\nACERTIJO DE PIEDRA ─┘         │\nBOTÓN CORRECTO ───────────────┴──[ Y ]──▶ PUERTA</pre><p><b>Y</b>: todas encendidas. <b>NO</b>: al revés. Nada se ilumina en la sala para avisar que una parte está bien.</p>']);
- return pg}
+ const fd=t=>pg.find(q=>q[0].startsWith(t)),sec=(t,lv)=>{const q=fd(t);return q?'<h4>'+q[0].replace(/^Paso \d+ · /,'')+'</h4>'+(q[1]||''):''};
+ const st=t=>{const q=fd(t);return q?q[1]||'':''},warn='<p class="mwarn">Ninguna puerta se abre sola: al final siempre hay que pisar el botón correcto. Si se equivocan, la puerta se traba unos segundos.</p>';
+ return[['Las puertas de este mundo',st('Qué pide')+sec('Receta')+warn+sec('Mapa')+sec('Salas partidas')+sec('La puerta VI')],
+  ['Pasos 1 y 2 · Serie y tabla','<h4>1 · Completar la serie</h4>'+st('Paso 1')+'<h4>2 · Elegir la tabla</h4>'+st('Paso 2')],
+  ['Las tablas',st('Tablas A y B'),['A','B','C','D']],
+  ['Pasos 3 y 4 · N y mensaje','<h4>3 · El número N</h4>'+st('Paso 3')+'<h4>4 · Descifrar el mensaje</h4>'+st('Paso 4')],
+  ['Pasos 5 y 6 · Ruedas y placas','<h4>5 · Las ruedas</h4>'+st('Paso 5')+'<h4>6 · Las placas</h4>'+st('Paso 6')],
+  ['Pasos 7, 8 y 9 · Ojo, acertijo y botón','<h4>7 · La mirada</h4>'+st('Paso 7')+'<h4>8 · El acertijo de piedra</h4>'+st('Paso 8')+'<h4>9 · El botón</h4>'+st('Paso 9')]]}
 const MAN={on:false,pg:0,pages:null,i:-1};
-/* el manual es una guía con un capítulo por mundo; se abre en el capítulo del mundo que están jugando */
+/* el manual es una guía con una parte por mundo; se abre en la parte del mundo que están jugando */
 /* cómo se juega cada mundo: explica cada mecanismo que tiene, sin decir qué hacer con él */
 function worldHow(L){const A=k=>(L[k]||[]).length>0,it=[],ops=new Set((L.gates||[]).map(g=>g.op)),tch=document.body.classList.contains('touch');
  const li=(t,d)=>it.push('<li><b>'+t+':</b> '+d+'</li>');
@@ -3638,16 +3657,16 @@ function worldHow(L){const A=k=>(L[k]||[]).length>0,it=[],ops=new Set((L.gates||
  if(L.boss)li('El búho','se le gana con las placas amarillas del piso. En cada momento brilla una fila de dos placas: si los dos las pisan al mismo tiempo durante un momento, el búho queda mareado y pierde un corazón. Si tardan, la fila cambia. Antes de cada picada marca un círculo rojo en el piso: salgan de ahí. Tiene 6 corazones, y después del tercero también hay que dejar una caja en la placa del centro.');
  return '<p>Primero están las <b>11 puertas</b> (ver las páginas siguientes). Detrás de ellas sigue el resto del mundo, que se termina cuando <b>los dos</b> llegan a la meta del final.</p>'+(it.length?'<p>Esto es lo que van a encontrar y cómo funciona. No dice qué hacer con cada cosa: eso lo tienen que descubrir juntos.</p><ul>'+it.join('')+'</ul>':'<p>En este mundo casi todo está en las 11 puertas.</p>')+'<p class="mwarn">Casi nada se puede hacer solo: hablen todo el tiempo y cuenten lo que ve cada uno.</p>'}
 function manChapter(c){const V=(level&&c===level.i&&level.manV)?level.manV:manVariant(c);MAN.ch=c;MAN.V=V;const W=LEVELS[c].name.replace(/^\d+\s*·\s*/,''),body=[['Cómo se juega este mundo',LEVELS[c].how0||worldHow(LEVELS[c])],...manPages(V)],cur=level&&c===level.i;
- const cover=['','<p class="mchap">Capítulo '+(c+1)+'</p><h2 class="mchapt">'+W+'</h2><p>Esta es la guía del <b>mundo '+(c+1)+'</b>. Sus reglas solo sirven en este mundo.</p>'+
-  (cur?'<p class="mnow">✦ Están jugando este mundo: este es su capítulo.</p>':'<p class="mnow">Ahora están en el mundo '+(level.i+1)+'. Su guía es el <a href="#" data-ch="'+level.i+'">capítulo '+(level.i+1)+'</a>.</p>')+
-  '<p>En este capítulo:</p><ol class="mchidx">'+body.map((q,k)=>'<li><a href="#" data-pg="'+(k+1)+'">'+q[0]+'</a></li>').join('')+'</ol>'];
+ const cover=['','<p class="mchap">Mundo '+(c+1)+'</p><h2 class="mchapt">'+W+'</h2><p>Esta es la guía del <b>mundo '+(c+1)+'</b>. Sus reglas solo sirven en este mundo.</p>'+
+  (cur?'<p class="mnow">✦ Están jugando este mundo: esta es su guía.</p>':'<p class="mnow">Ahora están en el mundo '+(level.i+1)+'. Su guía es la del <a href="#" data-ch="'+level.i+'">mundo '+(level.i+1)+'</a>.</p>')+
+  '<p>Contenido:</p><ol class="mchidx">'+body.map((q,k)=>'<li><a href="#" data-pg="'+(k+1)+'">'+q[0]+'</a></li>').join('')+'</ol>'];
  MAN.pages=[cover,...body];MAN.pg=0;MAN.tk=''}
 function manRender(){const el=$('manpage'),toc=$('mantoc');if(!MAN.pages)return;
- if(MAN.tk!==String(MAN.ch)){MAN.tk=String(MAN.ch);toc.innerHTML='';LEVELS.forEach((Lv,c)=>{const b=document.createElement('button');b.className='mch'+(level&&c===level.i?' cur':'');b.textContent='Cap. '+(c+1)+' · '+Lv.name.replace(/^\d+\s*·\s*/,'');b.dataset.ch=c;b.onclick=()=>{if(MAN.ch!==c)manChapter(c);MAN.pg=0;manRender()};toc.appendChild(b);
+ if(MAN.tk!==String(MAN.ch)){MAN.tk=String(MAN.ch);toc.innerHTML='';LEVELS.forEach((Lv,c)=>{const b=document.createElement('button');b.className='mch'+(level&&c===level.i?' cur':'');b.textContent='Mundo '+(c+1)+' · '+Lv.name.replace(/^\d+\s*·\s*/,'');b.dataset.ch=c;b.onclick=()=>{if(MAN.ch!==c)manChapter(c);MAN.pg=0;manRender()};toc.appendChild(b);
    if(c===MAN.ch)MAN.pages.forEach((q,i)=>{if(!i)return;const sb=document.createElement('button');sb.className='msub';sb.textContent=q[0];sb.dataset.pg=i;sb.onclick=()=>{MAN.pg=i;manRender()};toc.appendChild(sb)})})}
  const p=MAN.pages[MAN.pg];el.innerHTML=(p[0]?'<h3>'+p[0]+'</h3>':'')+(p[2]?(p[1]||'')+'<div class="mtabs">'+p[2].map(k=>manTable(MAN.V,k)).join('')+'</div>':p[1]);el.scrollTop=0;
  let onB=null;[...toc.children].forEach(b=>{const on=b.dataset.pg!==undefined?(+b.dataset.pg===MAN.pg):(+b.dataset.ch===MAN.ch&&MAN.pg===0);b.classList.toggle('on',on);if(on)onB=b});
- $('manpn').innerHTML='<span class="mpw">Capítulo '+(MAN.ch+1)+' · </span>'+(MAN.pg+1)+' / '+MAN.pages.length;
+ $('manpn').innerHTML='<span class="mpw">Mundo '+(MAN.ch+1)+' · </span>'+(MAN.pg+1)+' / '+MAN.pages.length;
  if(onB){if(toc.scrollWidth>toc.clientWidth+2)toc.scrollLeft=onB.offsetLeft-toc.offsetLeft-(toc.clientWidth-onB.offsetWidth)/2;else if(toc.scrollHeight>toc.clientHeight+2)toc.scrollTop=onB.offsetTop-toc.offsetTop-(toc.clientHeight-onB.offsetHeight)/2}}
 $('manpage').addEventListener('click',e=>{const a=e.target.closest('a[data-pg],a[data-ch]');if(!a)return;e.preventDefault();if(a.dataset.ch!==undefined)manChapter(+a.dataset.ch);else MAN.pg=+a.dataset.pg;manRender()});
 function manOpen(){if(MAN.on||!level||!level.manV)return;$('manual').classList.toggle('half',S.mode==='local');if(PZ.on)pauseClose(false);if(MAN.i!==level.i){MAN.i=level.i;manChapter(level.i)}else if(MAN.ch!==level.i)manChapter(level.i)
@@ -3776,9 +3795,6 @@ function buildRooms(L){if(!L.rooms)return;const V=L.manV;level.manV=V;level.room
     x.strokeStyle='rgba(40,28,16,.5)';x.lineWidth=2;for(let q=0;q<3;q++){let cx=30+rs()*(w-60),cy=20+rs()*(h-40);x.beginPath();x.moveTo(cx,cy);for(let s=0;s<5;s++){cx+=rs()*24-12;cy+=6+rs()*10;x.lineTo(cx,cy)}x.stroke()}
     x.fillStyle='#5a6e2b';for(let q=0;q<18;q++){x.beginPath();x.arc(14+rs()*40,h-14-rs()*24,3+rs()*7,0,7);x.fill()}},768,360);tx.draw();
    signPlane(tx,P.split?-4.4:4.4,2.45,P.Z0+2.5,4.4,2.06,Math.PI)}
-  {const st=sTex((x,w,h)=>{x.fillStyle='rgba(40,28,18,.92)';x.fillRect(6,6,w-12,h-12);x.strokeStyle='#d9a441';x.lineWidth=6;x.strokeRect(9,9,w-18,h-18);
-    x.textAlign='center';x.textBaseline='middle';x.font='700 66px Fredoka, sans-serif';x.fillStyle='#ffe7a8';x.fillText('Puerta '+manNum(k),w/2,h/2+4)},400,130);st.draw();
-   signPlane(st,0,3.9,P.doorZ+.34,1.9,.62,0)}
   if(P.split){const st=sTex((x,w,h)=>{x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.font='700 58px Fredoka, sans-serif';x.lineWidth=11;x.strokeStyle='rgba(21,18,28,.9)';
     [['◀ Piezas',w*.25,'#ffd36b'],['Mural ▶',w*.75,'#8fd8ff']].forEach(([t,xx,col])=>{x.strokeText(t,xx,h*.36);x.fillStyle=col;x.fillText(t,xx,h*.36)});
     x.font='600 34px Fredoka, sans-serif';x.lineWidth=8;[['cajas, placas y ruedas',w*.25],['serie, luces y piedras',w*.75]].forEach(([t,xx])=>{x.strokeText(t,xx,h*.76);x.fillStyle='#fffaf0';x.fillText(t,xx,h*.76)})},640,180);st.draw();
