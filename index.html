@@ -1866,10 +1866,14 @@ const softShT=(()=>{const c=document.createElement('canvas');c.width=c.height=64
 const shadowM=new T.MeshBasicMaterial({color:C('#15121c'),alphaMap:softShT,transparent:true,opacity:.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 const shGeo=new T.PlaneGeometry(1,1);shGeo.rotateX(-Math.PI/2);
 /* altura del suelo (o caja) justo debajo de un punto */
-function groundBelow(x,z,y,skip){let best=-99;const tst=b=>{if(b===skip)return;if(x>b.min[0]&&x<b.max[0]&&z>b.min[2]&&z<b.max[2]&&b.max[1]<=y+.06&&b.max[1]>best)best=b.max[1]};
- worldSolids().forEach(tst);level.crates.forEach(c=>{if(!c.held)tst(c.box)});return best}
-function placeShadow(sh,x,y,z,size,skip,rel){const gy=groundBelow(x,z,y,skip);if(gy<-90){sh.visible=false;return}sh.visible=true;
- const h=Math.max(0,y-gy),k=Math.max(.35,1-h*.16);sh.scale.set(size*k,1,size*k);if(rel)sh.position.set(0,gy-y+.03,0);else sh.position.set(x,gy+.03,z)}
+let GB=null;/* la caja o el piso donde cae la última sombra buscada */
+function groundBelow(x,z,y,skip){let best=-99;GB=null;const tst=b=>{if(b===skip)return;if(x>b.min[0]&&x<b.max[0]&&z>b.min[2]&&z<b.max[2]&&b.max[1]<=y+.06&&b.max[1]>best){best=b.max[1];GB=b}};
+ worldSolids({min:[x,0,z],max:[x,0,z]},.2).forEach(tst);level.crates.forEach(c=>{if(!c.held)tst(c.box)});return best}
+function placeShadow(sh,x,y,z,size,skip,rel){const gy=groundBelow(x,z,y,skip),gb=GB;if(gy<-90){sh.visible=false;return}sh.visible=true;
+ const h=Math.max(0,y-gy),k=Math.max(.35,1-h*.16),s0=size*k;let x0=x-s0/2,x1=x+s0/2,z0=z-s0/2,z1=z+s0/2;
+ /* sobre una caja o una plataforma angosta la sombra no sale del borde: así no queda flotando en el aire */
+ if(gb&&(gb.crate||gb.max[0]-gb.min[0]<2.2||gb.max[2]-gb.min[2]<2.2)){x0=Math.max(x0,gb.min[0]);x1=Math.min(x1,gb.max[0]);z0=Math.max(z0,gb.min[2]);z1=Math.min(z1,gb.max[2]);if(x1-x0<.05||z1-z0<.05){sh.visible=false;return}}
+ const cx=(x0+x1)/2,cz=(z0+z1)/2;sh.scale.set(x1-x0,1,z1-z0);if(rel)sh.position.set(cx-x,gy-y+.03,cz-z);else sh.position.set(cx,gy+.03,cz)}
 /* cuerpo invisible que solo proyecta la sombra del personaje (los sprites no dan sombra) */
 const shProxyM=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false});const shProxyG=new T.SphereGeometry(.5,14,10);
 /* borde iluminado: los píxeles del lado de la luz se tiñen con su color */
@@ -2219,7 +2223,7 @@ function looksMesh(look){let m;
  [-1,1].forEach(sd=>{const cp=new T.Mesh(new T.CylinderGeometry(CS*.66,CS*.66,.09,3),brass);cp.rotation.y=Math.PI/6;cp.position.y=sd*CS*.445;m.add(outline(cp,.025))});
  for(let k=0;k<3;k++){const a=Math.PI/6+k*Math.PI*2/3,post=new T.Mesh(new T.CylinderGeometry(.035,.035,CS*.82,6),brass);post.position.set(Math.sin(a)*CS*.6,0,Math.cos(a)*CS*.6);m.add(post)}
  return m}
-function buildLevel(i){lvlStart=performance.now();setTimeout(texQueue,0);
+function buildLevel(i){lvlStart=performance.now();try{SHS.last=NaN;SHS.idle=0}catch{}setTimeout(texQueue,0);
  disposeWorld();scene.remove(world);world=new T.Group();scene.add(world);
  const L=LEVELS[i];try{expandRooms(L,i)}catch(e){console.warn(e)}{const tm=$('tomanual');if(tm)tm.hidden=!L.rooms}
  level={L,i,solids:[],doors:[],bridges:[],lifts:[],movers:[],plates:[],buttons:[],crates:[],cracks:[],winds:[],lasers:[],receivers:[],pads:[],sums:[],slots:[],words:[],sockets:[],dials:[],notes:[],goal:L.goal,on:{},cps:L.cps};
@@ -2289,7 +2293,7 @@ function buildLevel(i){lvlStart=performance.now();setTimeout(texQueue,0);
   if(c.fixed){const bs=outline(new T.Mesh(new T.CylinderGeometry(.62,.7,.12,16),M('#3a3550')),.03);bs.position.y=-CS/2+.02;g.add(bs)}
   if(kind==='prism'){const sh=new T.Shape();sh.moveTo(0,.26);sh.lineTo(.2,.02);sh.lineTo(.09,.02);sh.lineTo(.09,-.2);sh.lineTo(-.09,-.2);sh.lineTo(-.09,.02);sh.lineTo(-.2,.02);sh.closePath();const ar=outline(new T.Mesh(new T.ExtrudeGeometry(sh,{depth:.05,bevelEnabled:false}),EM('#5ff0ff',.9)),.02);ar.rotation.x=Math.PI/2;ar.position.set(0,CS/2+.06,0);g.add(ar)}
   world.add(g);const shd=new T.Mesh(shGeo,shadowM);shd.renderOrder=1;world.add(shd);
-  const cs_=kind==='letter'?.58:CS;const cr={x0:c.x,y0:y,z0:c.z,pos:[c.x,y,c.z],vel:[0,0,0],w:cs_,h:cs_,d:cs_,sz:cs_/CS,m:g,shd,box:{min:[0,0,0],max:[0,0,0]},onGround:false,kind,ch:c.ch,dir:c.dir|0,dir0:c.dir|0,held:null,fixed:!!c.fixed,dg:c.dg};crBox(cr);level.crates.push(cr)});
+  const cs_=kind==='letter'?.58:CS;const cr={x0:c.x,y0:y,z0:c.z,pos:[c.x,y,c.z],vel:[0,0,0],w:cs_,h:cs_,d:cs_,sz:cs_/CS,m:g,shd,box:{min:[0,0,0],max:[0,0,0],crate:1},onGround:false,kind,ch:c.ch,dir:c.dir|0,dir0:c.dir|0,held:null,fixed:!!c.fixed,dg:c.dg};crBox(cr);level.crates.push(cr)});
  L.lasers.forEach(d=>{const y=d.y||0,b=bx(d.x,d.z,.9,.9,y,.9);level.solids.push(b);
   const g=new T.Group();g.position.set(d.x,y+.45,d.z);g.rotation.y=Math.atan2(DIRS[d.dir][0],DIRS[d.dir][1]);world.add(g);
   g.add(outline(new T.Mesh(new T.BoxGeometry(.9,.9,.9),rockM),.05));const lens=outline(new T.Mesh(new T.CylinderGeometry(.22,.26,.2,16),M('#ff4fa3',{emissive:C('#ff4fa3'),emissiveIntensity:.9})),.03);lens.rotation.x=Math.PI/2;lens.position.z=.5;g.add(lens);
@@ -2381,15 +2385,21 @@ const ov=(a,b,e=0)=>a.min[0]<b.max[0]-e&&a.max[0]>b.min[0]+e&&a.min[1]<b.max[1]-
 const dims=o=>o.c||o;
 function allChars(){const out=Object.values(players).map(p=>({ch:p.ch,box:boxOf(p,p.c),c:p.c}));
  if(remote&&remote.lv===S.lv)out.push({ch:remote.ch,box:boxOf(remote,remote.c),c:remote.c,remote:true});return out}
-function worldSolids(){const s=level.solids.slice();level.doors.forEach(d=>{if(d.t<.9)s.push(d.b)});level.bridges.forEach(d=>{if(d.act)s.push(d.b)});
- level.lifts.forEach(d=>s.push(d.b));level.movers.forEach(d=>s.push(d.b));return s}
+/* índice por franjas de 4 m a lo largo del mundo: cada cosa que choca solo se compara con las paredes cercanas */
+const SIX={lv:null,n:-1,bands:null,big:null};
+function sixBuild(){SIX.lv=level;SIX.n=level.solids.length;SIX.bands=new Map();SIX.big=[];level.solids.forEach(b=>{const z0=Math.floor(b.min[2]/4),z1=Math.floor(b.max[2]/4);if(z1-z0>60){SIX.big.push(b);return}for(let z=z0;z<=z1;z++){let a=SIX.bands.get(z);if(!a)SIX.bands.set(z,a=[]);a.push(b)}})}
+function nearSolids(za,zb){if(SIX.lv!==level||SIX.n!==level.solids.length)sixBuild();const out=SIX.big.slice(),seen=new Set();for(let z=Math.floor(za/4),e=Math.floor(zb/4);z<=e;z++){const a=SIX.bands.get(z);if(a)for(const b of a){if(!seen.has(b)){seen.add(b);out.push(b)}}}return out}
+const nearZ=(b,za,zb)=>b.max[2]>=za&&b.min[2]<=zb;
+function worldSolids(box,m=3){if(!box){const s=level.solids.slice();level.doors.forEach(d=>{if(d.t<.9)s.push(d.b)});level.bridges.forEach(d=>{if(d.act)s.push(d.b)});level.lifts.forEach(d=>s.push(d.b));level.movers.forEach(d=>s.push(d.b));return s}
+ const za=box.min[2]-m,zb=box.max[2]+m,s=nearSolids(za,zb);level.doors.forEach(d=>{if(d.t<.9&&nearZ(d.b,za,zb))s.push(d.b)});level.bridges.forEach(d=>{if(d.act&&nearZ(d.b,za,zb))s.push(d.b)});
+ level.lifts.forEach(d=>{if(nearZ(d.b,za,zb))s.push(d.b)});level.movers.forEach(d=>{if(nearZ(d.b,za,zb))s.push(d.b)});return s}
 /* los jugadores no chocan entre sí ni pueden pararse uno encima del otro */
-function solidsFor(me){const s=worldSolids();level.crates.forEach(c=>{if(!c.held)s.push(c.box)});return s}
-function crateSolids(cr){const s=worldSolids();level.crates.forEach(c=>{if(c!==cr&&!c.held)s.push(c.box)});allChars().forEach(o=>s.push(o.box));return s}
+function solidsFor(me){const bb=me&&me.pos&&me.c?boxOf(me,me.c):me&&me.box&&me.box.min?me.box:null,s=worldSolids(bb);level.crates.forEach(c=>{if(!c.held&&(!bb||nearZ(c.box,bb.min[2]-3,bb.max[2]+3)))s.push(c.box)});return s}
+function crateSolids(cr){const bb=cr.box,s=worldSolids(bb);level.crates.forEach(c=>{if(c!==cr&&!c.held&&nearZ(c.box,bb.min[2]-3,bb.max[2]+3))s.push(c.box)});allChars().forEach(o=>s.push(o.box));return s}
 function cratesLocal(){return S.mode!=='online'||active==='roca'||!(remote&&remote.ch==='roca'&&remote.lv===S.lv)}
 
 /* si alguien queda metido dentro de un muro o puerta (por ejemplo, al cerrarse una puerta encima), se le empuja hacia afuera por el lado más cercano */
-function unstick(p){const sol=worldSolids();for(let it=0;it<3;it++){const a=boxOf(p,p.c);let moved=false;
+function unstick(p){const sol=worldSolids(p.pos&&p.c?boxOf(p,p.c):null);for(let it=0;it<3;it++){const a=boxOf(p,p.c);let moved=false;
  for(const b of sol){if(!ov(a,b,.02))continue;const ox=[b.max[0]-a.min[0],a.max[0]-b.min[0]],oz=[b.max[2]-a.min[2],a.max[2]-b.min[2]],oy=b.max[1]-a.min[1];
   const c=[[ox[0],0,1],[ox[1],0,-1],[oz[0],2,1],[oz[1],2,-1]];if(oy<.35)c.push([oy,1,1]);c.sort((u,v)=>u[0]-v[0]);const [d,ax,sg]=c[0];
   p.pos[ax]+=sg*(d+.002);if(ax===1){p.vel[1]=Math.max(0,p.vel[1])}else p.vel[ax]=0;moved=true;break}
@@ -2554,7 +2564,8 @@ function updateWorld(dt){
  const chars=allChars(),bodies=[...chars,...level.crates.filter(c=>!c.held).map(c=>({ch:'crate',box:c.box,c:{heavy:false}}))],on={};
  const foot=o=>({min:o.box.min,max:[o.box.max[0],o.box.min[1]+.3,o.box.max[2]]});
  /* lo que toca la zona, más lo que está apilado encima (una caja sobre otra caja también cuenta) */
- const onZone=z=>{const hit=bodies.filter(o=>ov(foot(o),z));let grew=true;
+ bodies.forEach(o=>{o.ft=foot(o)});/* los pies se calculan una vez por cuadro; si nada toca la zona, no hace falta buscar lo apilado */
+ const onZone=z=>{const hit=bodies.filter(o=>ov(o.ft,z));if(!hit.length)return hit;let grew=true;
   while(grew){grew=false;for(const o of bodies){if(hit.includes(o))continue;
    if(hit.some(h=>Math.abs(o.box.min[1]-h.box.max[1])<.08&&o.box.min[0]<h.box.max[0]&&o.box.max[0]>h.box.min[0]&&o.box.min[2]<h.box.max[2]&&o.box.max[2]>h.box.min[2])){hit.push(o);grew=true}}}
   return hit};
@@ -2862,6 +2873,13 @@ function renderWith(c){sky.position.copy(c.position);sunSp.position.copy(c.posit
 function viewsFor(c){const list=[...Object.values(players)];if(remote&&remote.mesh)list.push(remote);list.forEach(p=>rimFor(p,c));
  list.forEach(p=>{const u=p.mesh&&p.mesh.userData;if(!u||u.fr===undefined)return;const a=Math.atan2(p.pos[0]-c.position.x,p.pos[2]-c.position.z),r0=u.face-a,rel=Math.atan2(Math.sin(r0),Math.cos(r0));
   setFrame(u,viewFor(u,rel),u.fr)})}
+const SHS={last:NaN,idle:0};
+function shSig(){let h=0,k=1;const add=v=>{h+=Math.round((+v||0)*40)*k;k=k*7%9973+1},tz=sun.target.position.z,nz=z=>Math.abs((+z||0)-tz)<26;/* solo cuenta lo que cae dentro de la zona de sombras */
+ for(const c in players){const p=players[c];if(p&&p.pos){add(p.pos[0]);add(p.pos[1]);add(p.pos[2])}}if(remote&&remote.pos){add(remote.pos[0]);add(remote.pos[1]);add(remote.pos[2])}
+ if(level){level.crates.forEach(c=>{const q=c.held&&c.m?c.m.position:null;if(q){add(q.x);add(q.y);add(q.z)}else if(nz(c.pos[2])){add(c.pos[0]);add(c.pos[1]);add(c.pos[2]);add(c.dir)}});
+  level.doors.forEach(d=>{if(nz(d.b.min[2]))add(d.t)});level.lifts.forEach(d=>{if(nz(d.z))add(d.y)});level.movers.forEach(d=>{if(nz(d.z)){add(d.x);add(d.z)}});level.bridges.forEach(d=>{if(nz(d.b.min[2]))add(d.act?1:0)});
+  if(level.boss&&level.boss.g){const g=level.boss.g.position;add(g.x);add(g.y);add(g.z)}}
+ add(sun.position.x);add(sun.position.y);add(sun.position.z);add(sun.castShadow?1:0);return h}
 function shadowAt(pos){sun.target.position.set(pos[0],pos[1],pos[2]);sun.position.copy(sun.target.position).addScaledVector(SUNDIR,30);sun.target.updateMatrixWorld()}
 function fitFov(c,asp){const fp=playing;const base=fp?70:55,hh=fp?44:32;const f=asp<1.3?Math.min(100,2*Math.atan(Math.tan(hh*Math.PI/180)/asp)*180/Math.PI):base;if(c.aspect!==asp||c.fov!==f){c.aspect=asp;c.fov=f;c.updateProjectionMatrix()}}
 const LAY={nubi:1,roca:2};
@@ -2916,7 +2934,9 @@ function rimFor(p,c){const u=p.mesh&&p.mesh.userData,m=u&&u.sp&&u.sp.material,U=
 function frameEnd(){const w=innerWidth,h=innerHeight;if(w!==rsW||h!==rsH)resize();if(!playing&&(COV.on||$('menu').classList.contains('on')))return;if(S.mode!=='local'&&split){split=false;$('divider').classList.remove('on')}hints();
  if(playing&&PH.on){cam.layers.enableAll()}
  else if(playing){if(S.mode==='local'){cam.layers.set(0);cam.layers.enable(2);cam.layers.enable(3);cam2.layers.set(0);cam2.layers.enable(1);cam2.layers.enable(3)}else{cam.layers.set(0);if(remote)cam.layers.enable(LAY[remote.ch]||1);cam.layers.enable(3)}}else{cam.layers.enableAll()}
- shFrame++;R.shadowMap.needsUpdate=GFX.q>1||shFrame%2===0;
+ shFrame++;{const sg=shSig(),mv=sg!==SHS.last;SHS.last=sg;SHS.idle=mv?0:SHS.idle+1;
+  /* las sombras solo se recalculan si algo se movió (y cada tanto por si acaso): quietos, el juego trabaja menos */
+  R.shadowMap.needsUpdate=(mv||SHS.idle<3||shFrame%24===0)&&(GFX.q>1||shFrame%2===0||SHS.idle<3)}
  if(split){const hw=Math.floor(w/2);fitFov(cam,hw/h);fitFov(cam2,(w-hw)/h);R.setScissorTest(true);
   const pl=S.mode==='local'&&players.nubi&&players.roca;
   ppBegin(true);
