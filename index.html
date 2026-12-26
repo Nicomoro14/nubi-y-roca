@@ -1321,6 +1321,10 @@ function drawMoleFrame(c,view,f){const s=MOLE;c.translate(3,0);
  if(view===1){if(wave){armB(-1,15);armUp(cx+half(22)-1+wv,22,1)}else if(scr)armB(-1,15);else if(jmp){armUp(cx-half(22)-5,22,-1);armUp(cx+half(22)-1,22,1)}else{armB(-1,15+sw*2,-sw*2,-sw*2);armB(1,15-sw*2,sw*2,sw*2+1)}}
  /* en diagonal, el brazo de la izquierda queda detrás del cuerpo */
  if(diag){if(jmp)armUp(cx-half(22)-4,22,-1);else armB(-1,14+sw,(fd?-1:1)*sw*3,-sw*2)}
+ /* rascarse: el antebrazo va por detrás del cuerpo (una sola mano, que no se ve de frente) */
+ const thick=(x0,y0,x1,y1,w,col)=>{const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1);for(let i=0;i<=n;i++)p(Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n),w,w-1,col)};
+ const elX=cx+Math.round(Wm)+1-ph,elY=28+ph*2;
+ if(scr&&(view===0||fd))thick(elX,elY,cx+4,35+ph*2,5,s.arm2);
  /* cuerpo peludo */
  for(let y=top;y<=bot;y++){const w=half(y);if(w<0)continue;p(cx-w,y,w*2+1,1,s.fur);p(cx+w-3,y,3,1,s.fur2)}
  /* mechones del borde */
@@ -1377,11 +1381,10 @@ function drawMoleFrame(c,view,f){const s=MOLE;c.translate(3,0);
  /* se rasca el trasero: la mano va por detrás y sube y baja */
  const ln=(x0,y0,x1,y1,w,col)=>{const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1);for(let i=0;i<=n;i++)p(Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n),w,w,col)};
  const paw=(x,y)=>{p(x,y,5,3,s.arm);p(x,y+2,5,1,s.arm3);for(let k=0;k<3;k++)p(x+k*2,y+3,1,1,s.claw)};
- const marks=(x,y,dir)=>{const o=ph?1:0;p(x,y-2+o,2,1,'#fffaf0');p(x+dir,y+o,2,1,'#fffaf0');p(x,y+2+o,2,1,'#fffaf0')};
  if(scr){
-  if(view===0||fd){armB(-1,15);armB(1,8,3);marks(cx+half(35)+2,35,1)}
-  if(view===1||bd){const bx=cx+(bd?-1:1);ln(cx+half(26)-2,25,bx+2,33+ph,3,s.arm);ln(cx+half(26)-1,25,bx+4,32+ph,1,s.arm2);paw(bx-1,33+ph);marks(bx-4,35,-1);marks(bx+6,35,1)}
-  if(view===2){const hx=cx-half(34)-2;ln(cx-1,24,hx+2,33+ph,3,s.arm);paw(hx-1,33+ph);marks(hx-4,35,-1)}
+  if(view===0||fd){armB(-1,15);thick(cx+half(23)-3,22+ph,elX,elY,5,s.arm);p(elX+3,elY,2,4,s.arm2)}
+  if(view===1||bd){const bx=cx+(bd?-1:1);ln(cx+half(26)-2,25,bx+2,33+ph,3,s.arm);ln(cx+half(26)-1,25,bx+4,32+ph,1,s.arm2);paw(bx-1+(ph?2:-1),33+ph)}
+  if(view===2){const hx=cx-half(34)-2;ln(cx-1,24,hx+2,33+ph,3,s.arm);paw(hx-1,32+ph*2)}
  }else if(wave){
   if(view===0){armB(-1,15);armUp(cx+half(22)-1+wv,22,1)}
   if(view===2)armUp(12+wv,23,1);
@@ -1560,8 +1563,7 @@ function drawMigaFrame(c,view,f=0){const s=MIGA,p=P3(c);
  else if(scr){const ln=(x0,y0,x1,y1,col)=>{const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1);for(let i=0;i<=n;i++)p(Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n),2,1,col)};
   const ex=side?cx-3:back?cx+5+(bd?-1:0):cx+5+(fd?1:0),sx=side?cx+1:cx+W(top+9)-1,hx=ex+(side?1:0)+(ph?1:-1),hy=top-2+(ph?1:0);
   if(view===0||view===1)armAt(-1,10);
-  ln(sx,top+10,sx+2,top+5,s.fur);ln(sx+2,top+5,hx,hy+1,s.fur);p(hx,hy,2,2,s.fur3);p(hx,hy-1,1,1,s.claw);p(hx+1,hy-1,1,1,s.claw);
-  const mk=side?ex-3:ex+3;p(mk,top-8+(ph?1:0),2,1,'#fffaf0');p(mk+(side?-1:1),top-5+(ph?1:0),2,1,'#fffaf0')}
+  ln(sx,top+10,sx+2,top+5,s.fur);ln(sx+2,top+5,hx,hy+1,s.fur);p(hx,hy,2,2,s.fur3);p(hx,hy-1,1,1,s.claw);p(hx+1,hy-1,1,1,s.claw);}
  else{
  if(view===0||view===1){if(jmp){armUp(-1);armUp(1)}else{armAt(-1,10-sw);armAt(1,10+sw)}}
  if(diag){if(jmp)armUp(1);else armAt(1,10+sw,fd?0:-1)}}
@@ -1625,7 +1627,7 @@ function drawMonoFrame(c,view,f=0){const s=MONO,p=P3(c),K='#15121c';
   if(jmp){arm(shL,cx-8+o,8);arm(shR,cx+7+o,8)}
   else if(eat){const ty=ef===0?26+bob:hy+3;arm(shL,cx-3+o,ty+1);arm(shR,cx+2+o,ty+1);if(front)banana(cx-3+o,ty-2,ef<2);if(ef===2&&front){p(cx-4+o,ty+5,1,1,s.ban);p(cx+4+o,ty+6,1,1,s.ban)}}
   else{arm(shL,cx-8+o-(sw*2),33+bob+(sw>0?-1:0));
-   if(scr){arm(shR,cx+3+o,hy-7+ph);p(cx+6+o,hy-8+ph,2,1,'#fffaf0');p(cx+7+o,hy-5-ph,2,1,'#fffaf0')}
+   if(scr){arm(shR,cx+3+o+ph,hy-7+ph)}
    else if(wave)arm(shR,cx+9+o+wv,hy-6);
    else arm(shR,cx+7+o+(sw*2),33+bob+(sw<0?-1:0))}}
 }
