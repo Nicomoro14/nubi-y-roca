@@ -725,7 +725,7 @@ function doorF(i,k){const u=doorPlan(i)[k-1],F={units:u,dials:[]};
  if(u.includes('T'))F.plates='cell';
  if(u.includes('P'))F.plates='num';
  if(u.includes('W')){F.msg=1;F.letters=1;if(i===0&&u.length===1)F.short=1}
- if(u.includes('R'))F.msg=1;
+ if(u.includes('R')||u.includes('P'))F.msg=1; /* las placas también usan la palabra del mensaje: el mural tiene que mostrarlo */
  if(u.includes('N'))F.dials.push('n10','n1');
  if(u.includes('R'))F.dials.push('a','b');
  if(u.includes('E')){F.eye=2;F.dials.push('e')}
