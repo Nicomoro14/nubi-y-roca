@@ -2854,7 +2854,9 @@ const _tpA=new T.Vector3(),_tpB=new T.Vector3(),_tpC=new T.Vector3();let _tpS=[]
 let _tpR=null;function inSolid(x,y,z,m){const Rm=_tpR;if(Rm&&(x<Rm.x0+.35||x>Rm.x1-.35||z<Rm.z0+.35||z>Rm.z1-.35||y>Rm.H-.35))return true;/* las paredes de fuera y el techo también cuentan */
  for(const b of _tpS)if(x>b.min[0]-m&&x<b.max[0]+m&&y>b.min[1]-m&&y<b.max[1]+m&&z>b.min[2]-m&&z<b.max[2]+m)return true;return false}
 function camClip(t,d,out){const vx=d.x-t.x,vy=d.y-t.y,vz=d.z-t.z,L=Math.hypot(vx,vy,vz);out.copy(d);if(L<.01)return L;
- for(let s=.35;s<=L;s+=.25){if(inSolid(t.x+vx*s/L,t.y+vy*s/L,t.z+vz*s/L,.22)){const k=Math.max(.5,s-.35)/L;out.set(t.x+vx*k,t.y+vy*k,t.z+vz*k);return L*k}}return L}
+ /* si el punto que mira la cámara cae dentro de una pared o puerta (al cruzar una puerta), se sale primero de ella y recién ahí se buscan choques */
+ let st=inSolid(t.x,t.y,t.z,.02)?-1:0;
+ for(let s=.35;s<=L;s+=.25){const b=inSolid(t.x+vx*s/L,t.y+vy*s/L,t.z+vz*s/L,.22);if(st<0){if(!b)st=s;continue}if(b){const k=Math.max(.5,st,s-.35)/L;out.set(t.x+vx*k,t.y+vy*k,t.z+vz*k);return L*k}}return L}
 /* busca el mejor sitio para la cámara: detrás y arriba; si una pared queda muy cerca detrás, la cámara se inclina un poco más (nunca sale de la sala ni pasa el techo) */
 function tpWant(t,yw,hd,h){_tpR=level&&level.room;const sn=Math.sin(yw),cs=Math.cos(yw),D=Math.hypot(hd,h),a0=Math.atan2(h,hd);
  const mx=D+1,lo={min:[t.x-mx,t.y-2,t.z-mx],max:[t.x+mx,t.y+D+1,t.z+mx]};_tpS=worldSolids(lo,1);
