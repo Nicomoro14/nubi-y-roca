@@ -2069,8 +2069,8 @@ function buildRoom(L){const R=roomT;level.anim=[];
  const ce=boxMesh({min:[x0-.7,H,z0-.7],max:[x1+.7,H+.6,z1+.7]},ceilM,2);ce.castShadow=false;world.add(ce);
  const pit=new T.Mesh(new T.BoxGeometry(x1-x0,.4,z1-z0),R.src==='lava'?EM('#ff5a1a',1):own(new T.MeshBasicMaterial({color:C(R.fog)})));pit.position.set((x0+x1)/2,-17,(z0+z1)/2);world.add(pit);
  if(R.src==='lava'){const pg=glow((x0+x1)/2,-14,(z0+z1)/2,'#ff5a1a',Math.max(x1-x0,z1-z0)*1.2,.5)}
- /* pilastras y vigas para dar forma de sala */
- for(let z=z1-1;z>z0+.5;z-=6){[x0+.2,x1-.2].forEach(x=>{const y0=Math.max(-1,floorAt(L,x+(x<0?.6:-.6),z));if(y0<-50)return;if(nearStuff(L,x,z,1.4))return;const pb={min:[x-.2,y0-.01,z-.35],max:[x+.2,H,z+.35]};level.solids.push(pb);const p=outline(boxMesh(pb,capM,2),.04);p.castShadow=false;world.add(p)});
+ /* vigas del techo (las columnas de las paredes se quitaron a pedido de Nicolas) */
+ for(let z=z1-1;z>z0+.5;z-=6){
   const beam=outline(boxMesh({min:[x0,H-.45,z-.3],max:[x1,H,z+.3]},woodM,2),.04);beam.castShadow=false;world.add(beam)}
  /* puntos de luz a lo largo de la sala */
  const spots=[];for(let z=z1-3;z>z0+1.5;z-=6.5)spots.push(z);
@@ -2421,12 +2421,16 @@ function buildLevel(i){lvlStart=performance.now();try{SHS.last=NaN;SHS.idle=0}ca
   /* una rueda de verdad: pie de madera, aro del color, rayos y eje; gira al cambiar de número */
   const wg=new T.Group();wg.position.set(d.x,y,d.z);wg.rotation.y=Math.abs(d.x)>1.2?(d.x>0?-Math.PI/2:Math.PI/2):0;
   const wood=M('#6b4a2e'),light=M('#efe8ff'),dark=M('#3a2a1c');
-  const base=outline(new T.Mesh(new T.BoxGeometry(.7,.12,.5),dark),.03);base.position.y=.06;wg.add(base);
-  const post=outline(new T.Mesh(new T.BoxGeometry(.16,.5,.16),wood),.03);post.position.y=.35;wg.add(post);
+  /* el pie no se mueve: va aparte para que se junte con el resto de la sala */
+  const wgS=new T.Group();wgS.position.copy(wg.position);wgS.rotation.copy(wg.rotation);world.add(wgS);
+  const base=outline(new T.Mesh(new T.BoxGeometry(.7,.12,.5),dark),.03);base.position.y=.06;wgS.add(base);
+  const post=outline(new T.Mesh(new T.BoxGeometry(.16,.5,.16),wood),.03);post.position.y=.35;wgS.add(post);
   const wh=new T.Group();wh.position.set(0,.6,.12);wh.rotation.x=-.35;wg.add(wh);
   const rim=outline(new T.Mesh(new T.TorusGeometry(.34,.055,8,22),M(col)),.025);wh.add(rim);
-  for(let s=0;s<6;s++){const sp=new T.Mesh(new T.BoxGeometry(.04,.62,.04),light);sp.rotation.z=s*Math.PI/6;wh.add(sp)}
-  for(let s=0;s<8;s++){const kn=new T.Mesh(new T.SphereGeometry(.045,6,5),wood);const a=s*Math.PI/4;kn.position.set(Math.cos(a)*.42,Math.sin(a)*.42,0);wh.add(kn)}
+  {const sps=[],kns=[];for(let s=0;s<6;s++){const sp=new T.Mesh(new T.BoxGeometry(.04,.62,.04),light);sp.rotation.z=s*Math.PI/6;sps.push(sp)}
+   for(let s=0;s<8;s++){const kn=new T.Mesh(new T.SphereGeometry(.045,6,5),wood);const a=s*Math.PI/4;kn.position.set(Math.cos(a)*.42,Math.sin(a)*.42,0);kns.push(kn)}
+   /* rayos y bolitas en una sola pieza cada uno: se ven igual y se dibujan de una vez */
+   wh.add(new T.Mesh(joinGeos(sps),light),new T.Mesh(joinGeos(kns),wood))}
   const hub=outline(new T.Mesh(new T.CylinderGeometry(.08,.08,.1,12),M(col)),.02);hub.rotation.x=Math.PI/2;wh.add(hub);
   world.add(wg);d._wh=wh;
   const st=signTex((x,w,h,v,ok)=>{
@@ -2567,6 +2571,10 @@ function traceLasers(on){let k=0;level.receivers.forEach(r=>r.lit=false);
  for(let i=k;i<beamPool.length;i++)beamPool[i].visible=false}
 
 /* carteles con texto (números y letras) */
+/* junta varias piezas (con su posición y giro) en una sola geometría */
+function joinGeos(ms){const P=[],N=[],U=[];ms.forEach(m=>{m.updateMatrix();const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrix);
+  P.push(...g.attributes.position.array);N.push(...g.attributes.normal.array);if(g.attributes.uv)U.push(...g.attributes.uv.array);else for(let i=0;i<g.attributes.position.count;i++)U.push(0,0);g.dispose();m.geometry.dispose()});
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(P,3));geo.setAttribute('normal',new T.Float32BufferAttribute(N,3));geo.setAttribute('uv',new T.Float32BufferAttribute(U,2));geo.computeBoundingSphere();return geo}
 function signTex(draw,w=256,h=128){const cv=document.createElement('canvas');cv.width=w;cv.height=h;const tx=own(new T.CanvasTexture(cv));tx.freeCv=1;tx.encoding=T.sRGBEncoding;tx.anisotropy=4;return{cv,tx,draw:(...a)=>{const x=cv.getContext('2d');x.clearRect(0,0,w,h);draw(x,w,h,...a);tx.needsUpdate=true}}}
 /* los textos flotantes van sin fondo: solo letras con borde */
 function pill(x,w,h,bg){}
@@ -3630,7 +3638,10 @@ function mergeStatic(){if(!level||!world)return 0;
  /* transparentes que en realidad son opacos (sin textura y opacidad 1): se dibujan como opacos, se ve igual */
  world.traverse(o=>{if(!o.isMesh||dyn.has(o)||o.isInstancedMesh)return;[].concat(o.material).forEach(m=>{if(m&&m.transparent&&!dynM.has(m)&&(m.opacity==null||m.opacity>=.999)&&!m.map&&!m.alphaMap&&m.depthWrite!==false&&!m.isSpriteMaterial&&!m.isPointsMaterial){m.transparent=false;m.needsUpdate=true}})});
  const cand=[];world.children.forEach(o=>{if(!dyn.has(o)&&ok(o))cand.push(o)});
- if(cand.length<6)return 0;
+ /* grupos fijos hechos de varias piezas (como el pie de las ruedas): si todo lo de adentro es fijo y opaco, también se juntan */
+ const grp=[];world.children.forEach(o=>{if(dyn.has(o)||o.isMesh||o.isSprite||o.isLight||o.isPoints||!o.children.length||o.userData.bob!==undefined||o.layers.mask!==1||!o.visible)return;let all=true,n=0;
+  o.traverse(x=>{if(x===o||!all)return;if(dyn.has(x)||x.userData.bob!==undefined||!x.visible){all=false;return}if(x.isMesh){if(!ok(x))all=false;else n++}else if(x.isSprite||x.isLight||x.isPoints||x.isLine||x.layers.mask!==1)all=false});if(all&&n)grp.push(o)});
+ if(cand.length+grp.length<6)return 0;
  /* misma apariencia = mismo material (solo entre objetos fijos) */
  const sig=m=>{if(dynM.has(m))return m.uuid;try{return [m.type,m.color&&m.color.getHex(),m.emissive&&m.emissive.getHex(),m.emissiveIntensity,m.map&&m.map.uuid,m.gradientMap&&m.gradientMap.uuid,m.side,m.vertexColors,m.flatShading,m.fog,m.opacity,m.customProgramCacheKey?m.customProgramCacheKey():'',m.depthTest,m.depthWrite,m.polygonOffset,m.polygonOffsetFactor,m.polygonOffsetUnits].join(',')}catch{return m.uuid}};
  const sigM=new Map(),bb=new T.Box3();let zoneNow='A';
@@ -3645,6 +3656,8 @@ function mergeStatic(){if(!level||!world)return 0;
  cand.forEach(o=>{const kids=o.children.filter(c=>ok(c));if(kids.length!==o.children.length)return;
   bb.setFromObject(o);zoneNow=(!bb.isEmpty()&&bb.max.z-bb.min.z<MAN_RL*1.5)?String(zoneOf((bb.min.z+bb.max.z)/2)):'A';push(o);kids.forEach(push);merged++;
   o.parent.remove(o);[o,...kids].forEach(x=>{if(use.get(x.geometry)===1)x.geometry.dispose()})});
+ grp.forEach(o=>{bb.setFromObject(o);zoneNow=(!bb.isEmpty()&&bb.max.z-bb.min.z<MAN_RL*1.5)?String(zoneOf((bb.min.z+bb.max.z)/2)):'A';const ms=[];o.traverse(x=>{if(x.isMesh)ms.push(x)});ms.forEach(push);merged++;
+  o.parent.remove(o);ms.forEach(x=>{if(use.get(x.geometry)===1)x.geometry.dispose()})});
  B.forEach(b=>{const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(b.p,3));geo.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));geo.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));
   geo.computeBoundingSphere();const m=new T.Mesh(geo,b.mt);m.castShadow=b.cast;m.receiveShadow=b.recv;m.matrixAutoUpdate=false;m.frustumCulled=true;world.add(m)});
  return merged}
