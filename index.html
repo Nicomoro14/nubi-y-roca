@@ -2668,7 +2668,7 @@ function usePower(p){if(p.cool>0)return;p.cool=.25;interact(p)}
 
 const keys={};const pads={1:{x:0,z:0,h:false},2:{x:0,z:0,h:false}};
 function stepPlayer(p,dt,ctrl){
- unstick(p);
+ if(!(ADM.fly&&ctrl))unstick(p);
  let ix=0,iz=0;p.cool=Math.max(0,p.cool-dt);p.sneezeT=Math.max(0,p.sneezeT-dt);
  const inp=ctrl?input(p.ch):{x:0,z:0,held:false},ed=edges[p.ch];ix=inp.x;iz=inp.z;
  const len=Math.hypot(ix,iz);if(len>1){ix/=len;iz/=len}
@@ -2684,7 +2684,8 @@ function stepPlayer(p,dt,ctrl){
   if(dx*dx+dz*dz<w.r*w.r&&p.pos[1]>w.y0-.5&&p.pos[1]<w.y1){p.vel[1]=Math.min(p.vel[1]+(held?40:30)*dt,6.5);p.jumps=Math.min(p.jumps,1)}}
  p.vel[1]-=G*dt;
  p.vel[1]=Math.max(p.vel[1],-30);
- const sol=solidsFor(p),dx=p.vel[0]*dt,dz=p.vel[2]*dt;
+ if(ADM.fly&&ctrl){p.vel[1]=inp.held?6:anyK(['ShiftLeft','KeyG'])?-6:0;p.jumps=0}
+ const sol=ADM.fly&&ctrl?[]:solidsFor(p),dx=p.vel[0]*dt,dz=p.vel[2]*dt;
  pushCrates(p,0,dx);moveAxis(p,p.c,0,dx,sol);pushCrates(p,2,dz);moveAxis(p,p.c,2,dz,sol);
  const wasG=p.onGround;p.onGround=false;
  /* en pantallas de muchos Hz la caída de un cuadro es tan chica que no se notaba el piso: se busca siempre un poquito más abajo */
@@ -3124,7 +3125,7 @@ function tpHints(){const on=TPON()&&!PH.on;document.body.classList.toggle('tp',o
  _tpH.set(p.pos[0],p.pos[1]-.15,p.pos[2]).project(cam);el.style.left=((_tpH.x+1)/2*innerWidth).toFixed(0)+'px';el.style.top=((1-_tpH.y)/2*innerHeight).toFixed(0)+'px'})}
 
 function nextLevel(){goalT=0;emit(level.gc[0],level.gc[1]+1,level.gc[2],'#ffcf3f',40,4,6,1.2,9);
- const i=S.lv;prog.done[i]=true;if(!prog.best[i]||lvT<prog.best[i])prog.best[i]=Math.round(lvT);addTime(i,lvT);cpClear();saveProg();renderLevels();
+ const i=S.lv;prog.done[i]=true;if(!prog.best[i]||lvT<prog.best[i])prog.best[i]=Math.round(lvT);addTime(i,lvT);cpClear();doorClear();saveProg();renderLevels();
  if(ORD.indexOf(S.lv)>=ORD.length-1){if(!finished){finished=true;sfx('win');$('wintxt').textContent='Superaron los '+LEVELS.length+' mundos del castillo trabajando juntos.';$('win').classList.add('on');$('again').focus()}return}
  S.lv=ORD[ORD.indexOf(S.lv)+1];buildLevel(S.lv);warmUp();intro()}
 function celebrate(){cele=1.7;sfx('level');for(const k in players)voice(players[k],'yay');if(remote)voice(remote,'yay');shake=Math.max(shake,.25);
@@ -3172,7 +3173,7 @@ function startGame(mode){
  document.body.classList.toggle('loc',mode==='local');document.body.classList.toggle('onl',mode==='online');padEnd.forEach(f=>f());$('powb').textContent='Agarrar';$('powb2').textContent='Agarrar';
  $('codepill').hidden=mode!=='online';$('tochat').hidden=$('chat').hidden=mode!=='online';$('chatlog').textContent='';$('codetxt').textContent=S.code;$('sharecode').hidden=!linkOK();
  loadingShow();yaw=camYaw=0;try{buildLevel(S.lv)}catch(e){console.warn(e)}warmUp();try{intro();drawCtrls()}catch(e){console.warn(e)}
- try{const cp=(room&&room.guest)?null:cpLoad();if(cp&&cp.lv===S.lv&&level.cps[cp.cpi]){for(const k in players){players[k].cpi=cp.cpi;respawn(players[k])}setTimeout(()=>toast('Sigues desde el último punto de control'),600)}}catch(e){console.warn(e)}
+ try{if(!(room&&room.guest)){doorRestore();const cp=cpLoad();if(cp&&cp.lv===S.lv&&level.cps[cp.cpi]){const L=level.L;if(L.rooms){L.rooms.forEach(R=>level.roomOpen[R.k]=true);level.anteOpen=true;if(L.pk)level.pkOpen=true}for(const k in players){players[k].cpi=cp.cpi;respawn(players[k])}setTimeout(()=>toast('Sigues desde el último punto de control'),700)}}}catch(e){console.warn(e)}
  $('menu').classList.remove('on');document.body.classList.add('playing');playing=true;wakeOn();lastNet='';loadingHide();
 }
 function switchRole(to){const old=players[active];if(!old||players[to])return;scene.remove(old.mesh);delete players[active];
@@ -3226,7 +3227,7 @@ function renderLevels(){$('lvgrid').innerHTML=ORD.map(i=>[LEVELS[i],i]).map(([L,
   '<span class="stars">'+starStr(starsOf(i))+'</span><span class="mt2">Tiempo meta '+fmt(parOf(i))+' · Coleccionables '+(prog.items[i]||[]).length+'/'+((prog.cnt||{})[i]!=null?(prog.cnt||{})[i]:'?')+((prog.worm||{})[i]?' · ✓ Lumbri':'')+'</span>'+
   (prog.done[i]?'<span class="st">Mejores tiempos: '+(prog.times[i]&&prog.times[i].length?prog.times[i].slice(0,3).map(r=>fmt(r.t)+' '+esc(r.w)).join(' · '):fmt(prog.best[i]))+'</span>':'<span class="st new">Sin completar</span>')+'</button>').join('');
  $('lvgrid').querySelectorAll('.lv').forEach(b=>b.onclick=()=>{S.start=+b.dataset.i;renderLevels();setTab('play')});
- try{updMenuStats()}catch{}$('sum3k').textContent=wnum(S.start);$('sum3n').textContent=LEVELS[S.start].name.replace(/^\d+ · /,'');{const cp=cpLoad();$('sum3e').textContent=cp&&cp.lv===S.start?'Continúas desde tu punto de control':'Elegir otro mundo'}}
+ try{updMenuStats()}catch{}$('sum3k').textContent=wnum(S.start);$('sum3n').textContent=LEVELS[S.start].name.replace(/^\d+ · /,'');{const cp=cpLoad();$('sum3e').textContent=cp&&cp.lv===S.start?'Continúas desde tu punto de control':doorText(S.start)||'Elegir otro mundo'}}
 setFor(PJ0.rol==='roca'?'roca':'nubi');renderLevels();
 /* fondo del menú: una sala iluminada al azar */
 try{if(!level){S.lv=Math.floor(Math.random()*LEVELS.length);buildLevel(S.lv)}}catch(e){console.warn(e)}
@@ -3281,7 +3282,7 @@ $('pzmenu').onclick=()=>{pauseClose(false);toMenu()};
 document.addEventListener('pointerlockchange',()=>{if(playing&&!document.pointerLockElement&&!PZ.on&&!PH.on&&!MAN.on&&!CHAT.on)pauseOpen()});
 
 $('respawn').onclick=()=>{for(const k in players)respawn(players[k])};
-$('restart').onclick=()=>{buildLevel(S.lv);intro()};
+$('restart').onclick=()=>{cpClear();doorClear();buildLevel(S.lv);intro()};
 /* para probar: cambiar de mundo en cualquier momento */
 const goWorld=d=>{const n=ORD[ORD.indexOf(S.lv)+d];if(n===undefined)return;S.lv=n;finished=false;$('win').classList.remove('on');buildLevel(S.lv);intro()};
 $('prevw').onclick=()=>goWorld(-1);$('nextw').onclick=()=>goWorld(1);
@@ -4095,7 +4096,7 @@ function buildRooms(L){if(!L.rooms)return;const V=L.manV;level.manV=V;level.room
   [['r','#ff4f4f'],['a','#4f8bff'],['v','#4fdc6a']].forEach(([q,col],j)=>{const lit=!!P.lights[q];const m=own(new T.MeshStandardMaterial({color:lit?C(col):C('#3a3a44'),emissive:lit?C(col):C('#000000'),emissiveIntensity:lit?1.4:0,roughness:.4}));
    const s=outline(new T.Mesh(new T.SphereGeometry(.32,18,12),m),.03);s.position.set(P.lamps[0]+j*.9,P.lamps[2],P.lamps[1]);world.add(s);onlyLayer(s,3);if(lit)onlyLayer(glow(P.lamps[0]+j*.9,P.lamps[2],P.lamps[1]+.1,col,1.6,.7),3)})})}
 /* abrir puertas (y que queden abiertas), y trabarlas si pisan una trampa */
-function stepRooms(on,onZone){const L=level&&level.L;if(!L||!L.rooms)return;const now=performance.now()/1000,ps=Object.values(players);
+function stepRooms(on,onZone){const L=level&&level.L;if(!L||!L.rooms)return;const now=performance.now()/1000,ps=Object.values(players);if(ADM.nolock)for(const q in level.lockT)level.lockT[q]=0;
  L.rooms.forEach(P=>{const k=P.k,z='pz'+k,R=manNum(k);
   const ready=(P.need||[]).every(ch=>on[ch])&&!(P.trapCh&&on[P.trapCh]);
   (P.btnObjs||[]).forEach((b,j)=>{const pr=onZone(b.zone).length>0;
@@ -4111,10 +4112,65 @@ function stepRooms(on,onZone){const L=level&&level.L;if(!L||!L.rooms)return;cons
    if((cs.length>=2&&cs.every(o=>land(o.box)))||cs.some(o=>(o.box.min[2]+o.box.max[2])/2<pk.zA-.5)){level.pkOpen=true;sfx('door');emit(0,1,pk.zA+1,'#b8f5c8',24,2.5,3,.8);toast('¡Se abrió la puerta VI!')}}
   if(!level.pkOpen&&pk.isl){const I=level.pkIsl||(level.pkIsl={});for(const k in players){const p=players[k];if(!p.onGround)continue;for(const q of pk.isl)if(Math.abs(p.pos[2]-q.z)<1.6&&Math.abs(p.pos[0]-q.x)<2.6&&Math.abs(p.pos[1]-q.y)<.3&&(!I[k]||I[k].z>q.z)){I[k]=q;const t=I._t||(I._t={});if(!t[q.z]){t[q.z]=1;toast('Descanso: si se caen, vuelven aquí')}}}}
   if(level.pkOpen)on['pz6p']=1}
- level.anteOpen=!!level.roomOpen[L.rooms.length]}
+ level.anteOpen=!!level.roomOpen[L.rooms.length];try{doorSave()}catch(e){}}
 /* reaparecer en la primera puerta que falta abrir */
 function roomSpawn(p){const L=level&&level.L;if(!L||!L.rooms)return null;const P=L.rooms.find(R=>!(level.roomOpen||{})[R.k]);
  if(!P)return L.spawn0?[...L.spawn0[p.ch]]:null;if(L.pk&&P.k>PK_AFTER&&!level.pkOpen){const q=(level.pkIsl||{})[p.ch];return q?[q.x+(p.ch==='nubi'?-1:1),q.y,q.z]:[p.ch==='nubi'?-1.5:1.5,0,L.pk.zB-1.5]}return[p.ch==='nubi'?-1.5:1.5,0,P.Z0+1]}
+/* ---------- guardar la última puerta: al volver a entrar al mismo mundo se sigue desde la primera puerta que faltaba ---------- */
+var DKEY='nyr-puerta';
+function doorLoad(){try{return JSON.parse(localStorage.getItem(DKEY)||'null')}catch{return null}}
+function doorClear(){try{localStorage.removeItem(DKEY)}catch{}}
+function doorSave(){if(!level||!level.L||!level.L.rooms||(room&&room.guest))return;const ro=Object.keys(level.roomOpen||{}).filter(k=>level.roomOpen[k]).map(Number).sort((a,b)=>a-b),isl=(level.pkIsl||{}),sig=S.lv+'|'+ro.join(',')+'|'+(level.pkOpen?1:0);
+ if(sig===level.doorSig)return;level.doorSig=sig;if(!ro.length&&!level.pkOpen)return;try{localStorage.setItem(DKEY,JSON.stringify({lv:S.lv,ro,pk:level.pkOpen?1:0,t:Date.now()}))}catch{}}
+function doorRestore(){const d=doorLoad();if(!d||d.lv!==S.lv||!level||!level.L||!level.L.rooms||!Array.isArray(d.ro))return false;
+ d.ro.forEach(k=>{k=k|0;if(k>0)level.roomOpen[k]=true});if(d.pk)level.pkOpen=true;const L=level.L;level.anteOpen=!!level.roomOpen[L.rooms.length];
+ for(const k in players){players[k].safe=null;players[k].vel=[0,0,0];const sp=roomSpawn(players[k]);if(sp)players[k].pos=sp}
+ const P=L.rooms.find(R=>!level.roomOpen[R.k]);level.doorSig=S.lv+'|'+d.ro.join(',')+'|'+(d.pk?1:0);
+ setTimeout(()=>toast(P?'Sigues desde la puerta '+(L.pk&&P.k>PK_AFTER&&!level.pkOpen?'VI':manNum(P.k)):'Sigues después de las puertas'),600);return true}
+function doorText(lv){const d=doorLoad();if(!d||d.lv!==lv)return '';const L=LEVELS[lv];const n=(L.nd||MAN_DOORS.length),nx=Math.max(0,...d.ro)+1;if(nx>n)return 'Continúas después de las puertas';return 'Continúas desde la puerta '+(nx>PK_AFTER&&!d.pk?'VI':manNum(nx))}
+
+/* ---------- modo admin (solo en este dispositivo): para probar el juego ----------
+   Se activa tocando 7 veces seguidas el título «Nubi & Roca» del menú. No es una protección real: el código es público. */
+var ADM={on:false,fly:false,nolock:false};try{ADM.on=localStorage.getItem('nyr-admin')==='1'}catch{}
+function admSet(v){ADM.on=v;if(!v){ADM.fly=false;ADM.nolock=false}try{v?localStorage.setItem('nyr-admin','1'):localStorage.removeItem('nyr-admin')}catch{}admUI()}
+(function(){let n=0,t0=0;const lg=document.querySelector('#menu .logo')||document.querySelector('.logo');if(!lg)return;lg.addEventListener('click',()=>{const t=performance.now();if(t-t0>4000)n=0;t0=t;n++;if(n>=7){n=0;admSet(!ADM.on);toast(ADM.on?'Modo admin activado en este dispositivo':'Modo admin desactivado')}})})();
+function admAnswer(){const P=roomHere();if(!P)return level&&level.L.pk&&level.L.rooms&&!level.pkOpen?'Estás en el parkour o entre puertas: no hay respuesta que mostrar.':'No estás dentro de una sala con mural.';
+ const s=P.sol,u=P.F.units,V=level.manV,col={r:'rojo',a:'azul',v:'verde'},out=['<b>Puerta '+manNum(P.k)+'</b> · serie completa <b>'+P.serial+'</b> · tabla <b>'+s.tb+'</b> · N = <b>'+s.sh+'</b>'];
+ if(P.F.msg)out.push('Palabra: <b>'+P.word+'</b>');
+ if(u.includes('T'))out.push('Placa: la que muestra <b>'+V.tables[s.tb][V.cell]+'</b>');
+ if(u.includes('N'))out.push('Ruedas café y celeste: <b>'+Math.floor(s.sh/10)+'</b> y <b>'+s.sh%10+'</b>');
+ if(u.includes('R'))out.push('Rueda '+V.dcol[0][0]+': <b>'+s.dA+'</b> · rueda '+V.dcol[1][0]+': <b>'+s.dB+'</b>');
+ if(u.includes('P'))out.push('Placa correcta: <b>'+s.plate+'</b> · trampa: <b>'+s.trap+'</b>');
+ if(u.includes('E'))out.push('Ojo verdadero: <b>'+(P.eyeSide==='L'?'izquierda':'derecha')+'</b> · rueda blanca: <b>'+s.dE+'</b>');
+ if(P.seq)out.push('Acertijo de piedra: <b>'+P.seq.ans+'</b>');
+ out.push('Botón: <b>'+col[P.btnCols[P.btnOk]]+'</b>');return out.join('<br>')}
+function admGo(lv,spot){if(S.lv!==lv||spot==='restart'){S.lv=lv;finished=false;$('win').classList.remove('on');buildLevel(lv);intro()}const L=level.L;if(spot==='restart'||spot==='start')return;
+ const N=L.rooms?L.rooms.length:0,put=(x,y,z)=>{for(const k in players){const p=players[k];p.pos=[x+(k==='nubi'?-1:1),y,z];p.vel=[0,0,0];p.safe=null}};
+ const openTo=k=>{for(let q=1;q<k;q++)level.roomOpen[q]=true;if(L.pk)level.pkOpen=k>PK_AFTER+1||spot==='after'||spot==='goal';level.anteOpen=!!level.roomOpen[N]};
+ if(typeof spot==='number'&&L.rooms){openTo(spot);const P=L.rooms[spot-1];put(0,0,P.Z0+1)}
+ else if(spot==='pk'&&L.pk){openTo(PK_AFTER+1);level.pkOpen=false;put(0,0,L.pk.zB-1.5)}
+ else if(spot==='after'){if(L.rooms)openTo(N+1);level.roomOpen[N]=true;level.anteOpen=true;if(L.pk)level.pkOpen=true;const s=L.spawn0||L.spawn;for(const k in players){players[k].pos=[...s[k]];players[k].vel=[0,0,0]}}
+ else if(spot==='goal'){if(L.rooms){openTo(N+1);level.roomOpen[N]=true;level.anteOpen=true}if(L.pk)level.pkOpen=true;const g=L.goal;put((g.min[0]+g.max[0])/2,g.min[1],g.max[2]+1.2)}
+ toast('Admin: listo')}
+function admUI(){const b=$('pzadm');if(b)b.hidden=!ADM.on;const el=$('admin');if(!el)return;if(!ADM.on){el.classList.remove('on');return}
+ const lvSel=$('admlv');if(lvSel&&!lvSel.options.length)ORD.forEach(i=>{const o=document.createElement('option');o.value=i;o.textContent='Mundo '+wnum(i)+' · '+LEVELS[i].name.replace(/^\d+\s*·\s*/,'');lvSel.appendChild(o)});
+ if(lvSel)lvSel.value=S.lv;admSpots();$('admfly').textContent='Volar y atravesar paredes: '+(ADM.fly?'sí':'no');$('admlock').textContent='Sin traba por errores: '+(ADM.nolock?'sí':'no');$('admans').innerHTML=playing&&level?admAnswer():''}
+function admSpots(){const s=$('admsp'),lv=+$('admlv').value,L=LEVELS[lv];if(!s)return;const n=L.nd||MAN_DOORS.length,opts=[['start','Inicio del mundo']];
+ for(let k=1;k<=n;k++){if(k===PK_AFTER+1)opts.push(['pk','Puerta VI (parkour)']);opts.push([k,'Puerta '+manNum(k)])}opts.push(['after','Después de las puertas'],['goal','Junto a la meta']);
+ const cur=s.value;s.innerHTML=opts.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('');if(cur)s.value=cur}
+function admOpen(){if(!ADM.on)return;if(PZ.on)pauseClose(false);admUI();$('admin').classList.add('on')}
+function admClose(){$('admin').classList.remove('on')}
+(function(){const d=document.createElement('div');d.id='admin';d.setAttribute('role','dialog');d.innerHTML='<div class="abox"><h2>🛠 Modo admin</h2><p class="asub">Solo en este dispositivo. Para probar el juego.</p>'+
+ '<label>Ir a <select id="admlv"></select></label><label>Lugar <select id="admsp"></select></label><div class="arow"><button id="admgo">Ir</button><button id="admopen">Abrir esta puerta</button><button id="admwin">Terminar el mundo</button></div>'+
+ '<div class="arow"><button id="admfly"></button><button id="admlock"></button></div><div id="admans"></div><div class="arow"><button id="admoff">Desactivar el modo admin</button><button id="admx">Cerrar</button></div></div>';document.body.appendChild(d);
+ const st=document.createElement('style');st.textContent='#admin{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgb(8 6 20/.55)}#admin.on{display:flex}#admin .abox{background:#1d1833;color:#f3ecff;border:2px solid #ffcf3f;border-radius:16px;padding:16px 18px;width:min(92vw,520px);max-height:88vh;overflow:auto;font:16px Fredoka,system-ui,sans-serif}#admin h2{margin:0 0 4px}#admin .asub{margin:0 0 10px;opacity:.75;font-size:14px}#admin label{display:flex;gap:8px;align-items:center;margin:6px 0}#admin select{flex:1;font:inherit;padding:6px;border-radius:8px;color:#1d1833;background:#fffaf0;min-width:0}#admin .arow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}#admin button{font:inherit;padding:8px 12px;border-radius:10px;border:0;background:#ffcf3f;color:#1d1833;cursor:pointer}#admans{background:rgb(255 255 255/.08);border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.5}#admans:empty{display:none}';document.head.appendChild(st);
+ $('admlv').onchange=admSpots;$('admgo').onclick=()=>{if(!playing)return toast('Primero entra a jugar');const v=$('admsp').value;admGo(+$('admlv').value,/^\d+$/.test(v)?+v:v);admUI()};
+ $('admopen').onclick=()=>{const P=playing&&roomHere();if(P){level.roomOpen[P.k]=true;toast('Admin: puerta '+manNum(P.k)+' abierta')}else if(playing&&level.L.pk&&!level.pkOpen){level.pkOpen=true;toast('Admin: puerta VI abierta')}else toast('No estás en una sala con puerta');admUI()};
+ $('admwin').onclick=()=>{if(!playing)return;admClose();nextLevel()};
+ $('admfly').onclick=()=>{ADM.fly=!ADM.fly;admUI()};$('admlock').onclick=()=>{ADM.nolock=!ADM.nolock;admUI()};
+ $('admoff').onclick=()=>{admSet(false);toast('Modo admin desactivado')};$('admx').onclick=admClose;
+ const pb=document.createElement('button');pb.id='pzadm';pb.textContent='🛠 Admin';pb.hidden=!ADM.on;pb.onclick=admOpen;const pz=document.querySelector('#pzmain .pzb');if(pz)pz.appendChild(pb);
+ addEventListener('keydown',e=>{if(e.code==='F9'&&ADM.on&&playing){e.preventDefault();$('admin').classList.contains('on')?admClose():admOpen()}else if(e.code==='Escape'&&$('admin').classList.contains('on')){e.preventDefault();e.stopImmediatePropagation();admClose()}},true)})();
 /* en qué puerta están los jugadores */
 function roomHere(){const L=level&&level.L;if(!L||!L.rooms)return null;const p=players[active]||Object.values(players)[0];if(!p)return null;
  return L.rooms.find(P=>p.pos[2]>P.doorZ&&p.pos[2]<P.doorZ+MAN_RL)||null}
